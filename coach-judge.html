@@ -73,6 +73,9 @@ main{max-width:1240px;margin:0 auto;padding:18px max(16px,3vw) 120px}
 .sb:hover{border-color:var(--acc)}
 .sb[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
 .sb[aria-pressed=true] small{color:inherit}
+.sb.na{min-width:56px;margin-left:6px;font-size:14px;color:var(--muted);border-style:dashed}
+.sb.na[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg);border-style:solid}
+.crit.is-na .lb,.crit.is-na .ds{opacity:.5}
 .cm{padding:16px 20px;display:grid;gap:12px}
 .cm label{display:grid;gap:4px;font-weight:600;font-size:15px}
 .cm textarea{width:100%;min-height:64px;padding:10px;border:1.5px solid var(--line);border-radius:8px;background:var(--sheet);resize:vertical;font-size:16px}
@@ -190,9 +193,13 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const num = v => typeof v === 'number' && isFinite(v);
 const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const crits = r => RUBRICS[r].sections.flatMap(s => s.c);
-const total = (p, e) => crits(p.r).reduce((a, c) => a + (num(e?.s?.[c[0]]) ? e.s[c[0]] : 0), 0);
-const filled = (p, e) => !!e && crits(p.r).every(c => num(e.s?.[c[0]]));
-const touched = e => !!e && (Object.values(e.s || {}).some(num) || !!(e.c1 || e.c2 || e.sug));
+const NA = 'na', isNA = v => v === NA, given = v => num(v) || isNA(v);
+const earned = (p, e) => crits(p.r).reduce((a, c) => a + (num(e?.s?.[c[0]]) ? e.s[c[0]] : 0), 0);
+const possible = (p, e) => crits(p.r).reduce((a, c) => a + (isNA(e?.s?.[c[0]]) ? 0 : c[2]), 0);
+// Score out of 100: points earned over the points still possible once N/A criteria are left out.
+const total = (p, e) => { const m = possible(p, e); return m ? Math.round(earned(p, e) / m * 1000) / 10 : 0; };
+const filled = (p, e) => !!e && crits(p.r).every(c => given(e.s?.[c[0]])) && possible(p, e) > 0;
+const touched = e => !!e && (Object.values(e.s || {}).some(given) || !!(e.c1 || e.c2 || e.sug));
 const status = e => e?.status === 'complete' ? 'complete' : touched(e) ? 'draft' : 'none';
 let judged = [];
 
@@ -240,15 +247,16 @@ function renderScore() {
   const opts = judged.map(x => { const st = status(S.my[x.n]); return `<option value="${x.n}"${x.n === p.n ? ' selected' : ''}>${x.n}. ${esc(x.t)}${st === 'complete' ? ' (done)' : st === 'draft' ? ' (draft)' : ''}</option>`; }).join('');
   const e = S.my[p.n] || {}, R = RUBRICS[p.r];
   const btn = (c, v, lab) => `<button type="button" class="sb${lab ? ' lv' : ''}" data-c="${c[0]}" data-v="${v}" aria-pressed="${e.s?.[c[0]] === v}" aria-label="${esc(c[1])}: ${v} of ${c[2]}${lab ? ', ' + esc(lab) : ''}">${v}${lab ? `<small>${esc(lab)}</small>` : ''}</button>`;
-  const buttons = c => R.levels ? R.levels.map((l, i) => btn(c, c[2] / 5 * (i + 1), l)).join('') : Array.from({ length: c[2] }, (_, i) => btn(c, i + 1)).join('');
-  const secs = R.sections.map(s => `<div class="sec">${esc(s.t)}${s.note ? `<p>${esc(s.note)}</p>` : ''}</div>` + s.c.map(c => `<div class="crit"><div><div class="lb">${esc(c[1])} <span>· ${c[2]} pts</span></div><div class="ds">${esc(c[3])}</div></div><div class="btns" role="group" aria-label="${esc(c[1])}">${buttons(c)}</div></div>`).join('')).join('');
+  const naBtn = c => `<button type="button" class="sb na" data-c="${c[0]}" data-v="na" aria-pressed="${isNA(e.s?.[c[0]])}" aria-label="${esc(c[1])}: not applicable today">N/A</button>`;
+  const buttons = c => (R.levels ? R.levels.map((l, i) => btn(c, c[2] / 5 * (i + 1), l)).join('') : Array.from({ length: c[2] }, (_, i) => btn(c, i + 1)).join('')) + naBtn(c);
+  const secs = R.sections.map(s => `<div class="sec">${esc(s.t)}${s.note ? `<p>${esc(s.note)}</p>` : ''}</div>` + s.c.map(c => `<div class="crit${isNA(e.s?.[c[0]]) ? ' is-na' : ''}"><div><div class="lb">${esc(c[1])} <span>· ${c[2]} pts</span></div><div class="ds">${esc(c[3])}</div></div><div class="btns" role="group" aria-label="${esc(c[1])}">${buttons(c)}</div></div>`).join('')).join('');
   $('#main').innerHTML = banner() + `<div class="wrap">
     <aside class="list" aria-label="Projects"><input id="q" type="search" placeholder="Find a project or student" value="${esc(S.q)}" aria-label="Find a project or student"><div class="prog"><b>${done}</b> of ${judged.length} projects completed by you</div>
       ${Object.entries(groups).map(([d, xs]) => `<div class="grp">${esc(d)}</div>${xs.map(item).join('')}`).join('') || '<div class="prog">No match.</div>'}</aside>
     <div><label class="pick"><span class="prog"><b>${done}</b> of ${judged.length} completed by you</span><select id="pick" aria-label="Project">${opts}</select></label>
     <article class="sheet">
       <div class="shead"><div><div class="meta">Project ${p.n} · ${esc(p.div)} · ${esc(R.name)} rubric</div><h2>${esc(p.t)}</h2><div class="studs">${esc(p.s)}</div></div>
-        <div class="total"><b id="tot">${total(p, e)}</b><span>of 100 points</span></div></div>
+        <div class="total"><b id="tot">${earned(p, e)}</b><span id="totOf">of 100 points</span></div></div>
       ${secs}
       <div class="cm"><label>Positive comment 1<textarea data-f="c1">${esc(e.c1 || '')}</textarea></label>
         <label>Positive comment 2<textarea data-f="c2">${esc(e.c2 || '')}</textarea></label>
@@ -261,8 +269,9 @@ function updBar() {
   if (status(e) === 'complete') { b.textContent = 'Completed ✓'; b.disabled = true; }
   else { b.textContent = 'Mark complete'; b.disabled = !filled(p, e); }
   $('#bDraft').disabled = S.saving;
-  const t = $('#tot'); if (t) t.textContent = total(p, e);
-  const left = crits(p.r).filter(c => !num(e?.s?.[c[0]])).length;
+  const t = $('#tot'); if (t) { t.textContent = earned(p, e); const m = possible(p, e);
+    $('#totOf').textContent = m === 100 ? 'of 100 points' : m ? `of ${m} possible points (N/A left out) · ${total(p, e)} out of 100` : 'every criterion is N/A'; }
+  const left = crits(p.r).filter(c => !given(e?.s?.[c[0]])).length;
   $('#sv').textContent = S.saveErr || (S.saving ? 'Saving…' : S.dirty ? 'Unsaved changes'
     : (left ? `${left} ${left === 1 ? 'criterion' : 'criteria'} left to score · ` : '') + (S.saved ? 'Saved ' + S.saved.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Saves automatically'));
 }
@@ -316,7 +325,7 @@ function csv() {
   const line = (p, r, x) => { const o = Object.fromEntries(HEADER.map(h => [h, ''])); Object.assign(o, { 'Project #': p.n, 'Project': p.t, 'Students': p.s, 'Category': p.cat, 'STEAM type': p.type, 'Division': p.div });
     if (r) { o['Place'] = r.place || ''; o['Average'] = f1(r.avg); o['Counted'] = r.done.length; }
     if (x) { o['Judge'] = x.judge; o['Status'] = status(x.e) === 'complete' ? 'Complete' : 'Draft'; o['Total'] = total(p, x.e);
-      crits(p.r).forEach(c => { if (num(x.e.s?.[c[0]])) o[c[1]] = x.e.s[c[0]]; });
+      crits(p.r).forEach(c => { const v = x.e.s?.[c[0]]; if (num(v)) o[c[1]] = v; else if (isNA(v)) o[c[1]] = 'N/A'; });
       o['Positive comment 1'] = x.e.c1 || ''; o['Positive comment 2'] = x.e.c2 || ''; o['Suggestion'] = x.e.sug || ''; }
     out.push(HEADER.map(h => q(o[h])).join(',')); };
   PROJECTS.forEach(p => { const r = rows.find(x => x.p === p); if (!r || !r.es.length) line(p, r, null); else r.es.forEach(x => line(p, r, x)); });
@@ -331,7 +340,7 @@ function renderResults() {
     <button class="btn pri" id="bDl" type="button">Download CSV</button><button class="btn" id="bCopy" type="button">Copy CSV</button>
     <label class="btn" for="imp" style="display:inline-grid;place-items:center">Import coaches’ CSVs</label><input id="imp" type="file" accept=".csv,text/csv" multiple hidden>
     ${Object.keys(S.imported).length ? '<button class="btn" id="bClr" type="button">Remove imported</button>' : ''}</div>
-    <p class="jd" style="margin:0">Combining ${Object.keys(S.all).length} ${Object.keys(S.all).length === 1 ? 'judge' : 'judges'}: ${Object.values(S.all).map(d => esc(d.judge)).join(', ') || 'none yet'}. Average uses completed sheets only; place ranks projects within each division. ${S.mode === 'shared' ? 'Coaches’ scores arrive here live. ' : 'Coaches download their CSV and send it to you; import them all here to combine. '} The CSV has the same columns as the fair’s scores file.</p>
+    <p class="jd" style="margin:0">Combining ${Object.keys(S.all).length} ${Object.keys(S.all).length === 1 ? 'judge' : 'judges'}: ${Object.values(S.all).map(d => esc(d.judge)).join(', ') || 'none yet'}. Scores are out of 100; on a sheet with N/A criteria, the points left are scaled to 100. Average uses completed sheets only; place ranks projects within each division. ${S.mode === 'shared' ? 'Coaches’ scores arrive here live. ' : 'Coaches download their CSV and send it to you; import them all here to combine. '} The CSV has the same columns as the fair’s scores file.</p>
     <span class="jd" id="csvMsg" role="status"></span><textarea class="csvbox" id="csvBox" hidden readonly aria-label="CSV text"></textarea>${divs}</div>`;
 }
 
@@ -339,9 +348,10 @@ function renderResults() {
 document.addEventListener('click', async ev => {
   const t = ev.target.closest('button'); if (!t) return;
   if (t.classList.contains('pb')) { flush(); S.sel = +t.dataset.p; ls.set('cj.sel', S.sel); renderScore(); window.scrollTo({ top: 0 }); return; }
-  if (t.classList.contains('sb')) { const e = entry(), c = t.dataset.c, v = +t.dataset.v;
+  if (t.classList.contains('sb')) { const e = entry(), c = t.dataset.c, val = b => b.dataset.v === NA ? NA : +b.dataset.v, v = val(t);
     if (e.s[c] === v) delete e.s[c]; else e.s[c] = v;
-    t.parentElement.querySelectorAll('.sb').forEach(b => b.setAttribute('aria-pressed', String(e.s[c] === +b.dataset.v))); edited(); return; }
+    t.parentElement.querySelectorAll('.sb').forEach(b => b.setAttribute('aria-pressed', String(e.s[c] === val(b))));
+    t.closest('.crit').classList.toggle('is-na', isNA(e.s[c])); edited(); return; }
   if (t.id === 'bDraft') { S.dirty = true; flush(); return; }
   if (t.id === 'bDone') { const p = PROJECTS.find(x => x.n === S.sel), e = entry(); if (!filled(p, e)) return;
     if (!$('#judgeName').value.trim()) { S.saveErr = 'Type your name in the Judge box at the top first.'; updBar(); $('#judgeName').focus(); return; }
@@ -368,7 +378,7 @@ async function importFiles(files) { let n = 0, bad = 0;
     const col = name => h.indexOf(name); if (col('Project #') < 0 || col('Judge') < 0) { bad++; continue; }
     rows.forEach(r => { const judge = (r[col('Judge')] || '').trim(), p = PROJECTS.find(x => x.n === +r[col('Project #')]); if (!judge || !p || !p.r) return;
       const e = { s: {}, judge, c1: r[col('Positive comment 1')] || '', c2: r[col('Positive comment 2')] || '', sug: r[col('Suggestion')] || '', status: (r[col('Status')] || '').trim() === 'Complete' ? 'complete' : 'draft' };
-      crits(p.r).forEach(c => { const i = col(c[1]); const v = i < 0 ? NaN : parseFloat(r[i]); if (isFinite(v)) e.s[c[0]] = v; });
+      crits(p.r).forEach(c => { const i = col(c[1]); const raw = i < 0 ? '' : String(r[i] || '').trim(); if (/^n\/?a$/i.test(raw)) { e.s[c[0]] = NA; return; } const v = parseFloat(raw); if (isFinite(v)) e.s[c[0]] = v; });
       (S.imported[judge] = S.imported[judge] || {})[p.n] = e; n++; }); }
   ls.set('cj.imported', JSON.stringify(S.imported)); rebuildAll(); renderResults();
   $('#csvMsg').textContent = 'Imported ' + n + ' sheet' + (n === 1 ? '' : 's') + (bad ? '; ' + bad + ' file(s) were not a scores CSV' : '') + '.'; }
