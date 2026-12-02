@@ -161,6 +161,26 @@
           }
         }
       }
+    },
+    "prejudge": {
+      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'nahum@rowhn.com' || auth.token.email == 'davidt@rowhn.com' || auth.token.email == 'vgale@rowhn.com')",
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'nahum@rowhn.com' || auth.token.email == 'davidt@rowhn.com' || auth.token.email == 'vgale@rowhn.com')",
+      "$fair": {
+        "sessions": {
+          "$uid": {
+            ".read": "auth != null && auth.uid == $uid",
+            ".write": "auth != null && auth.uid == $uid",
+            ".validate": "newData.hasChildren(['code']) && newData.child('code').isString() && root.child('prejudge').child($fair).child('private').child('code').exists() && newData.child('code').val() == root.child('prejudge').child($fair).child('private').child('code').val()"
+          }
+        },
+        "sheets": {
+          ".read": "auth != null && root.child('prejudge').child($fair).child('private').child('code').exists() && root.child('prejudge').child($fair).child('sessions').child(auth.uid).child('code').val() == root.child('prejudge').child($fair).child('private').child('code').val()",
+          "$uid": {
+            ".write": "auth != null && auth.uid == $uid && root.child('prejudge').child($fair).child('private').child('code').exists() && root.child('prejudge').child($fair).child('sessions').child(auth.uid).child('code').val() == root.child('prejudge').child($fair).child('private').child('code').val()",
+            ".validate": "newData.hasChildren(['at']) && newData.child('at').val() == now"
+          }
+        }
+      }
     }
   }
 }

@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Science Fair · Coach Pre-Judging</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: a calm working tool for coaches on phones and laptops, judging today.
+   IDEA: the paper judging sheet, made live: one ruled scoring table per project.
+   PICTURE: the scoring sheet itself, at the top, with a large running total out of 100.
+   COLOUR and TYPE: stone ground, white sheets, black ink, brick accent; Schibsted Grotesk.
+   LAYOUT: project list beside the sheet on wide screens; a picker above it on phones. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#e7e4df,#171513);--sheet:light-dark(#ffffff,#221f1c);--ink:light-dark(#141210,#f1ede7);
+  --muted:light-dark(#5f5a53,#a9a298);--line:light-dark(#d6d1c9,#3a3530);--soft:light-dark(#f3f1ed,#2b2723);
+  --acc:light-dark(#c8371e,#ff6a4d);--acc-ink:light-dark(#ffffff,#171513);--acc-soft:light-dark(#f8e3de,#3d221c);
+  --ok:light-dark(#1d7a4c,#5fd09a);--ok-soft:light-dark(#dcefe4,#183a29);--warn:light-dark(#9a6a00,#f0be52);--warn-soft:light-dark(#f6ebcf,#3b3018)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
+[hidden]{display:none!important}
+.top{background:var(--ink);color:var(--bg);position:sticky;top:0;z-index:5}
+.top-in{max-width:1240px;margin:0 auto;padding:10px max(16px,3vw);display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.top h1{font-size:20px;font-weight:700}
+.top small{display:block;font-size:13px;opacity:.75}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tabs a{color:inherit;text-decoration:none;font-weight:600;font-size:15px;padding:8px 14px;border-radius:8px;opacity:.75}
+.tabs a[aria-current=page]{background:var(--acc);color:var(--acc-ink);opacity:1}
+.judge{display:flex;align-items:center;gap:8px;font-size:14px}
+.judge input{width:180px;padding:7px 10px;border-radius:8px;border:0;background:var(--sheet);color:var(--ink);font-size:16px}
+main{max-width:1240px;margin:0 auto;padding:18px max(16px,3vw) 120px}
+.banner{background:var(--warn-soft);border-radius:10px;padding:10px 14px;font-size:15px;margin-bottom:14px}
+.note{background:var(--sheet);border-radius:12px;padding:20px;max-width:640px;display:grid;gap:8px}
+.note p{margin:0;color:var(--muted)}
+.wrap{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
+.list{background:var(--sheet);border-radius:12px;padding:12px;position:sticky;top:72px;max-height:calc(100vh - 90px);overflow:auto;display:grid;gap:10px}
+.list input{width:100%;padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--sheet);font-size:16px}
+.prog{font-size:14px;color:var(--muted)}
+.prog b{color:var(--ink)}
+.grp{font-size:13px;font-weight:700;color:var(--muted);margin:6px 4px 2px}
+.pb{width:100%;display:grid;grid-template-columns:28px 1fr auto;gap:6px;align-items:center;text-align:left;border:0;background:none;padding:8px 6px;border-radius:8px;cursor:pointer;font-size:15px}
+.pb:hover{background:var(--soft)}
+.pb[aria-current=true]{background:var(--acc-soft);font-weight:600}
+.pb .no{color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
+.pb .st{font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px}
+.st.draft{background:var(--warn-soft);color:var(--warn)}.st.complete{background:var(--ok-soft);color:var(--ok)}
+.pick{display:none}
+.sheet{background:var(--sheet);border-radius:12px;overflow:hidden}
+.shead{padding:18px 20px;border-bottom:3px solid var(--ink);display:grid;grid-template-columns:1fr auto;gap:8px 20px;align-items:end}
+.shead .meta{font-size:14px;color:var(--muted)}
+.shead h2{font-size:clamp(24px,3.4vw,34px)}
+.shead .studs{font-size:15px;margin-top:4px}
+.total{text-align:right}
+.total b{display:block;font-size:clamp(40px,6vw,56px);line-height:1;font-variant-numeric:tabular-nums}
+.total span{font-size:14px;color:var(--muted)}
+.sec{padding:10px 20px 4px;font-weight:700;font-size:15px;background:var(--soft);border-bottom:1px solid var(--line)}
+.sec p{margin:2px 0 6px;font-weight:400;font-size:14px;color:var(--muted)}
+.crit{padding:14px 20px;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;align-items:center}
+.crit .lb{font-weight:600}
+.crit .lb span{color:var(--muted);font-weight:400}
+.crit .ds{font-size:14px;color:var(--muted)}
+.btns{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
+.sb{min-width:44px;height:44px;border:1.5px solid var(--line);background:var(--sheet);border-radius:8px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;display:grid;place-items:center;line-height:1.05;padding:2px 6px}
+.sb small{font-size:11px;font-weight:500;color:var(--muted)}
+.sb.lv{min-width:68px}
+.sb:hover{border-color:var(--acc)}
+.sb[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.sb[aria-pressed=true] small{color:inherit}
+.cm{padding:16px 20px;display:grid;gap:12px}
+.cm label{display:grid;gap:4px;font-weight:600;font-size:15px}
+.cm textarea{width:100%;min-height:64px;padding:10px;border:1.5px solid var(--line);border-radius:8px;background:var(--sheet);resize:vertical;font-size:16px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--sheet);border-top:1px solid var(--line);z-index:6}
+.bar-in{max-width:1240px;margin:0 auto;padding:10px max(16px,3vw);display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.sv{margin-right:auto;font-size:15px;color:var(--muted)}
+.btn{min-height:44px;border:1.5px solid var(--line);background:var(--sheet);border-radius:8px;padding:8px 18px;font-weight:600;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.res{display:grid;gap:18px}
+.rhead{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.rhead h2{font-size:clamp(28px,4vw,40px);margin-right:auto}
+.dv{background:var(--sheet);border-radius:12px;overflow:hidden}
+.dv h3{font-size:18px;padding:14px 18px;border-bottom:3px solid var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 18px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.pl{font-weight:700;font-size:18px;width:60px}
+.jd{font-size:13px;color:var(--muted)}
+.csvbox{width:100%;min-height:160px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;padding:10px;border:1.5px solid var(--line);border-radius:8px;background:var(--sheet)}
+@media(max-width:860px){
+  .wrap{grid-template-columns:1fr}.list{display:none}
+  .pick{display:grid;gap:6px;margin-bottom:12px}
+  .pick select{width:100%;padding:11px;border:1.5px solid var(--line);border-radius:8px;background:var(--sheet);font-size:16px}
+  .crit{grid-template-columns:1fr}.btns{justify-content:flex-start}
+  .tabs{margin-left:0}.judge{width:100%}.judge input{flex:1}
+  .sv{flex-basis:100%}.bar .btn{flex:1}
+}
+@media(max-width:600px){table{font-size:14px}th,td{padding:8px 10px}.shead{grid-template-columns:1fr}.total{text-align:left}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <div><h1>Coach Pre-Judging</h1><small>Science &amp; STEAM Fair 2026–27</small></div>
+  <nav class="tabs" aria-label="Views"><a href="#score" id="tScore">Score</a><a href="#results" id="tResults">Results</a></nav>
+  <label class="judge">Judge <input id="judgeName" type="text" autocomplete="name" placeholder="Your name"></label>
+</div></header>
+<main id="main"><div class="note"><h2>Loading…</h2><p>Opening the judging sheets.</p></div></main>
+<div class="bar" id="bar" hidden><div class="bar-in">
+  <span class="sv" id="sv" role="status" aria-live="polite"></span>
+  <button class="btn" id="bDraft" type="button">Save draft</button>
+  <button class="btn pri" id="bDone" type="button">Mark complete</button>
+</div></div>
+<script type="module">
+import { configured, auth, r, onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, onValue, set, serverTimestamp } from "./js/fb.js";
+import { FAIR, FAIR_NAME, CATS, STEAM_TYPES, rubricOf, divKey, divLabel, DIV_ORDER, memberList } from "./js/fair-config.js";
+{
+let PROJECTS = [];
+const HEADER = ["Project #", "Project", "Students", "Category", "STEAM type", "Division", "Place", "Average", "Judge", "Status", "Counted", "Total", "Scientific question or problem", "Hypothesis", "Procedure", "Variable", "Data Collection", "Conclusion", "Data Analysis", "Scientific knowledge", "Display", "Presentation", "Clear Problem Statement", "Research and Background Information", "Originality of the Idea", "Creativity in Design and Implementation", "Technical Feasibility and Functionality", "Design and Build Quality", "Science & Mathematics Application", "Technology & Engineering Application", "Artistic and Creative Design", "Testing Process", "Effectiveness and Impact", "Engineering Notebook", "Oral Presentation", "Visual Display and Prototype Demonstration", "Potential Impact", "Future Development", "Robot Design and Innovation", "Programming and Control Systems", "Construction and Build Quality", "Functionality and Operation", "Testing and Optimization", "Technology & Engineering Integration", "Engineering Journal", "Project Report", "Oral Presentation and Visual Display", "Real-World Relevance", "Positive comment 1", "Positive comment 2", "Suggestion"];
+const RUBRICS = {
+  sci: { name: 'Science (Category A and B)', levels: ['Absent or inaccurate', 'Weak', 'Average', 'Above average', 'Outstanding'], sections: [
+    { t: 'The scientific method and its applications', note: 'Methodology: students use scientific processes to explore their question or problem through controlled experimentation that makes use of multiple trials.', c: [
+      ['q', 'Scientific question or problem', 10, 'A creative approach to explore a real-life scientific question or problem.'],
+      ['hyp', 'Hypothesis', 5, 'A testable hypothesis clearly stated.'],
+      ['proc', 'Procedure', 10, 'Explains each step of the experiment in a way that tests the hypothesis, making use of multiple trials.'],
+      ['var', 'Variable', 5, 'Identifies the independent and dependent variables; other factors are controlled so they do not affect the relationship between the variables.'],
+      ['dc', 'Data Collection', 5, 'Data collected in a consistent way; qualitative or quantitative measurements; multiple trials.'],
+      ['conc', 'Conclusion', 5, 'Supports, with evidence from the experiment, a claim that supports or rejects the hypothesis.'],
+      ['da', 'Data Analysis', 20, 'Data analysis clearly communicated through a logbook, charts and graphs; statistical analysis completed.'],
+      ['sk', 'Scientific knowledge', 20, 'Understanding of the scientific concepts, shown in the oral presentation, display and a research paper that cites multiple sources.']]},
+    { t: 'Presentation', c: [
+      ['disp', 'Display', 10, 'The display clearly reflects the scientific process used in the project.'],
+      ['pres', 'Presentation', 10, 'Students clearly communicate the scientific process used in the project.']]}]},
+  inv: { name: 'STEAM: Inventions and Innovations', sections: [
+    { t: '1. Problem identification and research (15%)', c: [
+      ['cps', 'Clear Problem Statement', 5, '5–4: Well defined, relevant, clear scope · 3–2: Somewhat clear but lacks precision · 1: Vague or poorly defined'],
+      ['rbi', 'Research and Background Information', 10, '10–8: Extensive research, detailed understanding · 7–4: Sufficient research, some understanding · 3–1: Limited research']]},
+    { t: '2. Innovation and creativity (15%)', c: [
+      ['orig', 'Originality of the Idea', 5, '5–4: Highly original and novel · 3–2: Some originality, new concepts · 1: Lacks originality'],
+      ['cdi', 'Creativity in Design and Implementation', 10, '10–8: Highly creative, deep interdisciplinary thinking · 7–4: Good integration, lacks depth in some areas · 3–1: Minimal integration']]},
+    { t: '3. Engineering and technical design (20%)', c: [
+      ['tff', 'Technical Feasibility and Functionality', 10, '10–8: Fully functional prototype, technically sound · 7–4: Functional with minor issues · 3–1: Incomplete or non-functional'],
+      ['dbq', 'Design and Build Quality', 10, '10–8: High-quality design and build, appropriate materials · 7–4: Good design, some flaws · 3–1: Poor design or materials']]},
+    { t: '4. Integration of STEAM disciplines (15%)', c: [
+      ['sma', 'Science & Mathematics Application', 5, '5–4: Strong use of science and math · 3–2: Some application, lacks depth · 1: Minimal or none'],
+      ['tea', 'Technology & Engineering Application', 5, '5–4: Extensive use of technology and engineering · 3–2: Good use, could be improved · 1: Minimal'],
+      ['acd', 'Artistic and Creative Design', 5, '5–4: Well integrated, enhances function and looks · 3–2: Some creative elements · 1: Little creativity']]},
+    { t: '5. Prototype testing and evaluation (15%)', c: [
+      ['tp', 'Testing Process', 10, '10–8: Rigorous testing, well documented · 7–4: Basic testing, minor iterations · 3–1: Minimal or no testing'],
+      ['ei', 'Effectiveness and Impact', 5, '5–4: Highly effective, significant impact · 3–2: Moderate effectiveness and impact · 1: Little effectiveness']]},
+    { t: '6. Presentation and communication (15%)', c: [
+      ['en', 'Engineering Notebook', 5, '5–4: Detailed and well organized · 3–2: Covers most components, lacks detail · 1: Incomplete or poorly organized'],
+      ['op', 'Oral Presentation', 5, '5–4: Clear, confident, engaging · 3–2: Decent, but lacks effectiveness · 1: Poorly delivered, unclear'],
+      ['vdp', 'Visual Display and Prototype Demonstration', 5, '5–4: Creative and informative · 3–2: Good, could be more creative · 1: Basic or ineffective']]},
+    { t: '7. Impact and real-world application (5%)', c: [
+      ['pi', 'Potential Impact', 3, '3: High potential impact, well-defined application · 2: Moderate, could be expanded · 1: Little impact'],
+      ['fd', 'Future Development', 2, '2: Clear potential for scaling, innovative ideas · 1: Some potential, basic ideas']]}]},
+  rob: { name: 'STEAM: Robotics', sections: [
+    { t: '1. Problem identification and research (15%)', c: [
+      ['cps', 'Clear Problem Statement', 5, '5–4: Clearly defines a significant real-world robotics problem · 3–2: Somewhat clear, lacks precision · 1: Vague or poorly defined'],
+      ['rbi', 'Research and Background Information', 10, '10–8: Thorough understanding of the problem and existing robotic solutions · 7–4: Adequate research · 3–1: Limited research']]},
+    { t: '2. Engineering design and technical implementation (25%)', c: [
+      ['rdi', 'Robot Design and Innovation', 10, '10–8: Highly innovative design, unique features · 7–4: Good design, some innovation · 3–1: Basic design'],
+      ['pcs', 'Programming and Control Systems', 10, '10–8: Complex control, effective sensors and actuators · 7–4: Adequate, minor issues · 3–1: Basic, limited control'],
+      ['cbq', 'Construction and Build Quality', 5, '5–4: High-quality, robust build · 3–2: Good build, some flaws · 1: Poor, weak or unfinished']]},
+    { t: '3. Functionality and performance (20%)', c: [
+      ['fo', 'Functionality and Operation', 10, '10–8: Functions as intended, complex tasks · 7–4: Adequate, minor issues · 3–1: Limited, significant issues'],
+      ['to', 'Testing and Optimization', 10, '10–8: Extensive testing, documented iterations · 7–4: Adequate testing · 3–1: Minimal testing']]},
+    { t: '4. Integration of STEAM disciplines (15%)', c: [
+      ['sma', 'Science & Mathematics Application', 5, '5–4: Strong science and math modeling · 3–2: Some application, lacks depth · 1: Minimal or none'],
+      ['tei', 'Technology & Engineering Integration', 5, '5–4: Effective integration in design and function · 3–2: Good, could improve · 1: Minimal'],
+      ['acd', 'Artistic and Creative Design', 5, '5–4: Creative elements enhance function and looks · 3–2: Some, not well integrated · 1: Little or none']]},
+    { t: '5. Documentation and presentation (15%)', c: [
+      ['ej', 'Engineering Journal', 5, '5–4: Detailed journal of the whole design process · 3–2: Good, lacks some details · 1: Minimal or none'],
+      ['pr', 'Project Report', 5, '5–4: Complete: problem, research, design, implementation, results · 3–2: Most components, lacks detail · 1: Incomplete'],
+      ['opv', 'Oral Presentation and Visual Display', 5, '5–4: Clear, confident, engaging demonstration · 3–2: Decent, could be clearer · 1: Ineffective']]},
+    { t: '6. Impact and real-world application (10%)', c: [
+      ['rwr', 'Real-World Relevance', 5, '5–4: Real problem, significant potential impact · 3–2: Some relevance, limited scope · 1: Minimal relevance'],
+      ['fd', 'Future Development', 5, '5–4: Clear potential for scaling, innovative ideas · 3–2: Some potential, basic plans · 1: No clear potential']]}]}
+};
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => typeof v === 'number' && isFinite(v);
+const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const crits = r => RUBRICS[r].sections.flatMap(s => s.c);
+const total = (p, e) => crits(p.r).reduce((a, c) => a + (num(e?.s?.[c[0]]) ? e.s[c[0]] : 0), 0);
+const filled = (p, e) => !!e && crits(p.r).every(c => num(e.s?.[c[0]]));
+const touched = e => !!e && (Object.values(e.s || {}).some(num) || !!(e.c1 || e.c2 || e.sug));
+const status = e => e?.status === 'complete' ? 'complete' : touched(e) ? 'draft' : 'none';
+let judged = [];
+
+const S = { mode: 'local', fb: null, uid: null, code: '', remote: {}, conn: 'off', book: {}, imported: {}, all: {}, my: {}, myInit: true, dirty: false, saving: false, saved: null, err: null,
+  sel: +ls.get('cj.sel') || 0, q: '', view: 'score', slow: false };
+$('#judgeName').value = ls.get('cj.judge') || '';
+const judgeNow = () => $('#judgeName').value.trim();
+function loadBook() { try { S.book = JSON.parse(ls.get('cj.book') || '{}') || {}; } catch (e) { S.book = {}; }
+  try { S.imported = JSON.parse(ls.get('cj.imported') || '{}') || {}; } catch (e) { S.imported = {}; } }
+function useJudge() { const j = judgeNow(); ls.set('cj.judge', j); S.my = j ? (S.book[j] = S.book[j] || {}) : {}; rebuildAll(); }
+function rebuildAll() { S.all = {};
+  Object.entries(S.remote).forEach(([uid, d]) => { if (uid === S.uid) return; Object.entries(fromRemote(d?.book)).forEach(([j, en]) => { if (en && Object.keys(en).length) S.all['fb:' + uid + ':' + j] = { judge: j, entries: en }; }); });
+  Object.entries(S.imported).forEach(([j, en]) => { if (!S.book[j]) S.all['imp:' + j] = { judge: j, entries: en }; });
+  Object.entries(S.book).forEach(([j, en]) => { if (Object.keys(en).length) S.all['dev:' + j] = { judge: j, entries: en }; }); }
+$('#judgeName').addEventListener('change', () => { flush(); useJudge(); render(); });
+
+function setView() { S.view = location.hash === '#results' ? 'results' : 'score';
+  $('#tScore').setAttribute('aria-current', S.view === 'score' ? 'page' : 'false');
+  $('#tResults').setAttribute('aria-current', S.view === 'results' ? 'page' : 'false'); render(); }
+window.addEventListener('hashchange', setView);
+function render() { $('#bar').hidden = true;
+  if (S.mode === 'msg') { $('#main').innerHTML = `<div class="note"><h2>${esc(S.msg[0])}</h2><p>${S.msg[1]}</p></div>`; return; }
+  if (S.mode === 'needcode') { const inp = id => `<input id="${id}" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" style="padding:11px;border:1.5px solid var(--line);border-radius:8px;font-size:16px;background:var(--sheet)"`;
+    $('#main').innerHTML = `<div style="display:grid;gap:16px"><form class="note" id="codeForm"><h2>Enter the coach code</h2><p>The fair organizer gives coaches this code. It connects your scores to the shared results.</p>
+    ${inp('codeIn')} value="${esc(S.code)}" aria-label="Coach code">
+    ${S.codeErr ? `<p style="color:var(--acc)">${esc(S.codeErr)}</p>` : ''}<button class="btn pri" type="submit">Continue</button></form>
+    ${S.email ? `<form class="note" id="setForm"><h2>Set the coach code</h2><p>Signed in as ${esc(S.email)}. Choose a code that’s hard to guess (letters, numbers and dashes) and give it only to the coaches. Setting a new code means coaches type the new one.</p>
+      ${inp('setIn')} aria-label="New coach code">${S.setErr ? `<p style="color:var(--acc)">${esc(S.setErr)}</p>` : ''}<button class="btn pri" type="submit">Save code and continue</button></form>`
+    : `<div class="note"><p>Fair organizer? Sign in with your school Google account to set or change the coach code.</p><button class="btn" id="orgBtn" type="button">Organizer sign-in</button></div>`}</div>`; return; }
+  if (S.mode === 'loading') { $('#main').innerHTML = `<div class="note"><h2>${S.slow ? 'Still connecting…' : 'Loading…'}</h2><p>${S.slow ? 'The shared scores aren’t answering yet. Check the connection; the page keeps trying.' : 'Opening the judging sheets.'}</p></div>`; return; }
+  S.view === 'results' ? renderResults() : renderScore(); }
+const banner = () => S.mode === 'shared'
+  ? (S.conn === 'live' ? '' : `<div class="banner">${S.conn === 'pending' ? 'Saved on this device. Waiting for the internet to send scores to the shared results.' : 'Connecting to the shared results…'}</div>`)
+  : S.view === 'results' ? '' : '<div class="banner">Scores save on this device. When you finish, open <b>Results</b> and tap <b>Download CSV</b>, then send the file to the fair organizer.</div>';
+
+/* ---------- score view ---------- */
+function renderScore() {
+  if (!judged.length) { $('#main').innerHTML = `<div class="note"><h2>${S.projLoaded ? 'No projects to judge yet' : 'Loading the projects…'}</h2><p>${S.projLoaded ? 'Add the projects on the fair teacher page first.' : 'One moment.'}</p></div>`; return; }
+  if (!judgeNow()) { $('#main').innerHTML = banner() + '<div class="note"><h2>Type your name to start</h2><p>Write your name in the <b>Judge</b> box at the top, then press Enter. Sheets are kept under each name, so several coaches can share this device.</p></div>'; return; }
+  const p = PROJECTS.find(x => x.n === S.sel && x.r) || judged[0]; S.sel = p.n;
+  const done = judged.filter(x => status(S.my[x.n]) === 'complete').length;
+  const q = S.q.toLowerCase();
+  const groups = {}; judged.filter(x => !q || (x.n + ' ' + x.t + ' ' + x.s).toLowerCase().includes(q)).forEach(x => (groups[x.div] = groups[x.div] || []).push(x));
+  const item = x => { const st = status(S.my[x.n]); return `<button class="pb" type="button" data-p="${x.n}" aria-current="${x.n === p.n}"><span class="no">${x.n}</span><span>${esc(x.t)}</span>${st !== 'none' ? `<span class="st ${st}">${st === 'complete' ? 'Done' : 'Draft'}</span>` : '<span></span>'}</button>`; };
+  const opts = judged.map(x => { const st = status(S.my[x.n]); return `<option value="${x.n}"${x.n === p.n ? ' selected' : ''}>${x.n}. ${esc(x.t)}${st === 'complete' ? ' (done)' : st === 'draft' ? ' (draft)' : ''}</option>`; }).join('');
+  const e = S.my[p.n] || {}, R = RUBRICS[p.r];
+  const btn = (c, v, lab) => `<button type="button" class="sb${lab ? ' lv' : ''}" data-c="${c[0]}" data-v="${v}" aria-pressed="${e.s?.[c[0]] === v}" aria-label="${esc(c[1])}: ${v} of ${c[2]}${lab ? ', ' + esc(lab) : ''}">${v}${lab ? `<small>${esc(lab)}</small>` : ''}</button>`;
+  const buttons = c => R.levels ? R.levels.map((l, i) => btn(c, c[2] / 5 * (i + 1), l)).join('') : Array.from({ length: c[2] }, (_, i) => btn(c, i + 1)).join('');
+  const secs = R.sections.map(s => `<div class="sec">${esc(s.t)}${s.note ? `<p>${esc(s.note)}</p>` : ''}</div>` + s.c.map(c => `<div class="crit"><div><div class="lb">${esc(c[1])} <span>· ${c[2]} pts</span></div><div class="ds">${esc(c[3])}</div></div><div class="btns" role="group" aria-label="${esc(c[1])}">${buttons(c)}</div></div>`).join('')).join('');
+  $('#main').innerHTML = banner() + `<div class="wrap">
+    <aside class="list" aria-label="Projects"><input id="q" type="search" placeholder="Find a project or student" value="${esc(S.q)}" aria-label="Find a project or student"><div class="prog"><b>${done}</b> of ${judged.length} projects completed by you</div>
+      ${Object.entries(groups).map(([d, xs]) => `<div class="grp">${esc(d)}</div>${xs.map(item).join('')}`).join('') || '<div class="prog">No match.</div>'}</aside>
+    <div><label class="pick"><span class="prog"><b>${done}</b> of ${judged.length} completed by you</span><select id="pick" aria-label="Project">${opts}</select></label>
+    <article class="sheet">
+      <div class="shead"><div><div class="meta">Project ${p.n} · ${esc(p.div)} · ${esc(R.name)} rubric</div><h2>${esc(p.t)}</h2><div class="studs">${esc(p.s)}</div></div>
+        <div class="total"><b id="tot">${total(p, e)}</b><span>of 100 points</span></div></div>
+      ${secs}
+      <div class="cm"><label>Positive comment 1<textarea data-f="c1">${esc(e.c1 || '')}</textarea></label>
+        <label>Positive comment 2<textarea data-f="c2">${esc(e.c2 || '')}</textarea></label>
+        <label>One positive suggestion<textarea data-f="sug">${esc(e.sug || '')}</textarea></label></div>
+    </article></div></div>`;
+  $('#bar').hidden = false; updBar();
+}
+function updBar() {
+  const p = PROJECTS.find(x => x.n === S.sel), e = S.my[S.sel], b = $('#bDone');
+  if (status(e) === 'complete') { b.textContent = 'Completed ✓'; b.disabled = true; }
+  else { b.textContent = 'Mark complete'; b.disabled = !filled(p, e); }
+  $('#bDraft').disabled = S.saving;
+  const t = $('#tot'); if (t) t.textContent = total(p, e);
+  const left = crits(p.r).filter(c => !num(e?.s?.[c[0]])).length;
+  $('#sv').textContent = S.saveErr || (S.saving ? 'Saving…' : S.dirty ? 'Unsaved changes'
+    : (left ? `${left} ${left === 1 ? 'criterion' : 'criteria'} left to score · ` : '') + (S.saved ? 'Saved ' + S.saved.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'Saves automatically'));
+}
+function entry() { return S.my[S.sel] || (S.my[S.sel] = { s: {}, c1: '', c2: '', sug: '', status: 'draft' }); }
+function edited() {
+  const p = PROJECTS.find(x => x.n === S.sel), e = entry();
+  e.judge = $('#judgeName').value.trim(); e.at = new Date().toISOString();
+  if (!filled(p, e)) e.status = 'draft'; else if (e.status !== 'complete') e.status = 'draft';
+  const btn = document.querySelector(`.pb[data-p="${p.n}"] span:last-child`);
+  if (btn) { const st = status(e); btn.className = st === 'none' ? '' : 'st ' + st; btn.textContent = st === 'complete' ? 'Done' : st === 'draft' ? 'Draft' : ''; }
+  queue();
+}
+let tmr = null;
+function queue() { S.dirty = true; S.saveErr = null; updBar(); clearTimeout(tmr); tmr = setTimeout(flush, 1000); }
+async function flush() {
+  clearTimeout(tmr);
+  if (S.saving || !S.dirty) return;
+  S.saving = true; S.dirty = false; updBar();
+  try {
+    localStorage.setItem('cj.book', JSON.stringify(S.book)); rebuildAll();
+    if (S.mode === 'shared') pushRemote();
+    S.saved = new Date(); S.saveErr = null;
+  } catch (e) {
+    S.dirty = true;
+    S.saveErr = 'Not saved: this browser is blocking storage (private window?). Download the CSV before closing.';
+  }
+  S.saving = false; updBar();
+  if (S.dirty && !S.saveErr) queue();
+}
+window.addEventListener('pagehide', () => { if (S.dirty) { try { localStorage.setItem('cj.book', JSON.stringify(S.book)); } catch (e) {} } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+
+/* ---------- results ---------- */
+function entriesFor(p) {
+  const out = [];
+  Object.entries(S.all).forEach(([uid, d]) => { const e = d?.entries?.[p.n]; if (touched(e) || status(e) === 'complete') out.push({ uid, e, judge: d.judge || e.judge || 'Judge' }); });
+  return out;
+}
+function compute() {
+  const rows = judged.map(p => { const es = entriesFor(p), done = es.filter(x => status(x.e) === 'complete' && filled(p, x.e));
+    return { p, es, done, avg: done.length ? done.reduce((a, x) => a + total(p, x.e), 0) / done.length : null }; });
+  const byDiv = {}; rows.forEach(r => (byDiv[r.p.div] = byDiv[r.p.div] || []).push(r));
+  Object.values(byDiv).forEach(rs => { const ranked = rs.filter(r => r.avg !== null).sort((a, b) => b.avg - a.avg);
+    ranked.forEach((r, i) => { r.place = i && Math.abs(ranked[i - 1].avg - r.avg) < 1e-9 ? ranked[i - 1].place : i + 1; }); });
+  return { rows, byDiv };
+}
+const f1 = v => v === null || v === undefined ? '' : String(Math.round(v * 10) / 10);
+function csv() {
+  const { rows } = compute(), q = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const out = [HEADER.map(q).join(',')];
+  const line = (p, r, x) => { const o = Object.fromEntries(HEADER.map(h => [h, ''])); Object.assign(o, { 'Project #': p.n, 'Project': p.t, 'Students': p.s, 'Category': p.cat, 'STEAM type': p.type, 'Division': p.div });
+    if (r) { o['Place'] = r.place || ''; o['Average'] = f1(r.avg); o['Counted'] = r.done.length; }
+    if (x) { o['Judge'] = x.judge; o['Status'] = status(x.e) === 'complete' ? 'Complete' : 'Draft'; o['Total'] = total(p, x.e);
+      crits(p.r).forEach(c => { if (num(x.e.s?.[c[0]])) o[c[1]] = x.e.s[c[0]]; });
+      o['Positive comment 1'] = x.e.c1 || ''; o['Positive comment 2'] = x.e.c2 || ''; o['Suggestion'] = x.e.sug || ''; }
+    out.push(HEADER.map(h => q(o[h])).join(',')); };
+  PROJECTS.forEach(p => { const r = rows.find(x => x.p === p); if (!r || !r.es.length) line(p, r, null); else r.es.forEach(x => line(p, r, x)); });
+  return out.join('\r\n');
+}
+function renderResults() {
+  const { byDiv } = compute();
+  const divs = Object.entries(byDiv).map(([d, rs]) => { const sorted = [...rs].sort((a, b) => (a.avg === null) - (b.avg === null) || (b.avg ?? 0) - (a.avg ?? 0) || a.p.n - b.p.n);
+    return `<section class="dv"><h3>${esc(d)}</h3><div style="overflow-x:auto"><table><thead><tr><th>Place</th><th>Project</th><th class="n">Average</th><th class="n">Scores</th></tr></thead><tbody>${sorted.map(r =>
+      `<tr><td class="pl">${r.place || '–'}</td><td><b>${r.p.n}. ${esc(r.p.t)}</b><div class="jd">${r.es.length ? r.es.map(x => `${esc(x.judge)}: ${total(r.p, x.e)}${status(x.e) === 'complete' ? '' : ' (draft)'}`).join(' · ') : 'Not scored yet'}</div></td><td class="n">${r.avg === null ? '–' : f1(r.avg)}</td><td class="n">${r.done.length}${r.es.length > r.done.length ? ` + ${r.es.length - r.done.length} draft` : ''}</td></tr>`).join('')}</tbody></table></div></section>`; }).join('');
+  $('#main').innerHTML = banner() + `<div class="res"><div class="rhead"><h2>Results by division</h2>
+    <button class="btn pri" id="bDl" type="button">Download CSV</button><button class="btn" id="bCopy" type="button">Copy CSV</button>
+    <label class="btn" for="imp" style="display:inline-grid;place-items:center">Import coaches’ CSVs</label><input id="imp" type="file" accept=".csv,text/csv" multiple hidden>
+    ${Object.keys(S.imported).length ? '<button class="btn" id="bClr" type="button">Remove imported</button>' : ''}</div>
+    <p class="jd" style="margin:0">Combining ${Object.keys(S.all).length} ${Object.keys(S.all).length === 1 ? 'judge' : 'judges'}: ${Object.values(S.all).map(d => esc(d.judge)).join(', ') || 'none yet'}. Average uses completed sheets only; place ranks projects within each division. ${S.mode === 'shared' ? 'Coaches’ scores arrive here live. ' : 'Coaches download their CSV and send it to you; import them all here to combine. '} The CSV has the same columns as the fair’s scores file.</p>
+    <span class="jd" id="csvMsg" role="status"></span><textarea class="csvbox" id="csvBox" hidden readonly aria-label="CSV text"></textarea>${divs}</div>`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', async ev => {
+  const t = ev.target.closest('button'); if (!t) return;
+  if (t.classList.contains('pb')) { flush(); S.sel = +t.dataset.p; ls.set('cj.sel', S.sel); renderScore(); window.scrollTo({ top: 0 }); return; }
+  if (t.classList.contains('sb')) { const e = entry(), c = t.dataset.c, v = +t.dataset.v;
+    if (e.s[c] === v) delete e.s[c]; else e.s[c] = v;
+    t.parentElement.querySelectorAll('.sb').forEach(b => b.setAttribute('aria-pressed', String(e.s[c] === +b.dataset.v))); edited(); return; }
+  if (t.id === 'bDraft') { S.dirty = true; flush(); return; }
+  if (t.id === 'bDone') { const p = PROJECTS.find(x => x.n === S.sel), e = entry(); if (!filled(p, e)) return;
+    if (!$('#judgeName').value.trim()) { S.saveErr = 'Type your name in the Judge box at the top first.'; updBar(); $('#judgeName').focus(); return; }
+    e.status = 'complete'; e.judge = $('#judgeName').value.trim(); e.at = new Date().toISOString(); edited(); S.dirty = true; flush();
+    const st = document.querySelector(`.pb[data-p="${p.n}"] span:last-child`); if (st) { st.className = 'st complete'; st.textContent = 'Done'; } return; }
+  if (t.id === 'bCopy') { const text = csv(), box = $('#csvBox'); box.value = text;
+    try { await navigator.clipboard.writeText(text); $('#csvMsg').textContent = 'Copied. Paste it into a spreadsheet or a message.'; box.hidden = true; }
+    catch (e) { box.hidden = false; box.focus(); box.select(); $('#csvMsg').textContent = 'Copy the selected text below (Ctrl+C or ⌘C).'; } return; }
+  if (t.id === 'bDl') { flush(); const blob = new Blob([String.fromCharCode(0xFEFF) + csv()], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    const who = (judgeNow() || 'scores').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    a.download = 'prejudging-' + who + '-' + new Date().toISOString().slice(0, 10) + '.csv'; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); $('#csvMsg').textContent = 'Downloaded ' + a.download + '.'; return; }
+  if (t.id === 'bClr') { S.imported = {}; ls.set('cj.imported', '{}'); rebuildAll(); renderResults(); }
+});
+function parseCSV(text) { const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) { const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true; else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; } else f += c; }
+  if (f || row.length) { row.push(f); rows.push(row); } return rows; }
+async function importFiles(files) { let n = 0, bad = 0;
+  for (const file of files) { const rows = parseCSV((await file.text()).replace(/^\s+/, '')); const h = (rows.shift() || []).map(x => x.trim());
+    const col = name => h.indexOf(name); if (col('Project #') < 0 || col('Judge') < 0) { bad++; continue; }
+    rows.forEach(r => { const judge = (r[col('Judge')] || '').trim(), p = PROJECTS.find(x => x.n === +r[col('Project #')]); if (!judge || !p || !p.r) return;
+      const e = { s: {}, judge, c1: r[col('Positive comment 1')] || '', c2: r[col('Positive comment 2')] || '', sug: r[col('Suggestion')] || '', status: (r[col('Status')] || '').trim() === 'Complete' ? 'complete' : 'draft' };
+      crits(p.r).forEach(c => { const i = col(c[1]); const v = i < 0 ? NaN : parseFloat(r[i]); if (isFinite(v)) e.s[c[0]] = v; });
+      (S.imported[judge] = S.imported[judge] || {})[p.n] = e; n++; }); }
+  ls.set('cj.imported', JSON.stringify(S.imported)); rebuildAll(); renderResults();
+  $('#csvMsg').textContent = 'Imported ' + n + ' sheet' + (n === 1 ? '' : 's') + (bad ? '; ' + bad + ' file(s) were not a scores CSV' : '') + '.'; }
+document.addEventListener('change', ev => { if (ev.target.id === 'imp') { importFiles([...ev.target.files]); ev.target.value = ''; return; } if (ev.target.id === 'pick') { flush(); S.sel = +ev.target.value; ls.set('cj.sel', S.sel); renderScore(); window.scrollTo({ top: 0 }); } });
+document.addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.dataset.f) { entry()[t.dataset.f] = t.value.slice(0, 2000); edited(); }
+  else if (t.id === 'q') { S.q = t.value; const pos = t.selectionStart; renderScore(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); }
+});
+
+/* ---------- Firebase Realtime Database (shared results) ---------- */
+const PRE = 'prejudge/' + FAIR;
+const timeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+const safeKey = s => String(s).replace(/[.#$\[\]\/]/g, '_').slice(0, 60) || 'judge';
+function toRemote() { const out = {};
+  Object.entries(S.book).forEach(([j, en]) => { const e = {}; Object.entries(en || {}).forEach(([n, x]) => { if (touched(x) || status(x) === 'complete') e['n' + n] = x; });
+    if (Object.keys(e).length) out[safeKey(j)] = { name: j, e }; });
+  return JSON.parse(JSON.stringify(out)); }
+function fromRemote(book) { const out = {};
+  Object.values(book || {}).forEach(b => { if (!b || !b.name) return; const en = {};
+    Object.entries(b.e || {}).forEach(([k, x]) => { if (x && typeof x === 'object') en[+k.slice(1)] = { c1: '', c2: '', sug: '', ...x, s: x.s || {} }; });
+    out[b.name] = en; });
+  return out; }
+function setProjects(P) {
+  PROJECTS = Object.entries(P || {}).map(([id, p]) => ({ id, ...p })).map(p => { const k = divKey(p);
+    return { n: Number(p.num) || 0, id: p.id, t: p.title || '(no name yet)', s: memberList(p).join(', '), cat: (CATS[p.cat] || {}).name || '',
+      type: p.cat === 'STEAM' ? (STEAM_TYPES[p.stype] || '') : '', div: k ? divLabel(k) : '', dk: k, r: rubricOf(p) }; })
+    .filter(p => p.n).sort((a, b) => (DIV_ORDER.indexOf(a.dk) - DIV_ORDER.indexOf(b.dk)) || a.n - b.n);
+  judged = PROJECTS.filter(p => p.r); S.projLoaded = true;
+  if (!judged.some(p => p.n === S.sel) && judged.length) S.sel = judged[0].n;
+  ls.set('cj.projects', JSON.stringify(PROJECTS)); }
+let pushing = false, pushAgain = false, retryT = null;
+async function pushRemote() {
+  if (!S.uid || S.mode !== 'shared') return;
+  if (pushing) { pushAgain = true; return; }
+  pushing = true;
+  try { await timeout(set(r(PRE + '/sheets/' + S.uid), { book: toRemote(), at: serverTimestamp() }), 20000); S.conn = 'live'; }
+  catch (e) { S.conn = 'pending'; clearTimeout(retryT); retryT = setTimeout(pushRemote, 20000); }
+  pushing = false; updSafe();
+  if (pushAgain) { pushAgain = false; pushRemote(); }
+}
+function updSafe() { const b = document.querySelector('.banner'); if (S.view === 'score' && document.querySelector('.sheet')) { if (b && S.conn === 'live') b.remove(); } else render(); }
+let subs = [];
+function stopAll() { subs.forEach(f => f()); subs = []; }
+function startData() {
+  stopAll();
+  subs.push(onValue(r('fair/' + FAIR + '/projects'), s => { setProjects(s.val()); if (S.mode === 'shared') render(); },
+    () => { S.mode = 'msg'; S.msg = ['Can’t read the project list', 'The database rules don’t allow this page yet. Publish the latest <b>database.rules.json</b> in Firebase.']; render(); }));
+  if (S.code) joinWithCode(S.code); else { S.mode = 'needcode'; render(); }
+}
+async function joinWithCode(code) {
+  S.mode = 'loading'; render();
+  try { await timeout(set(r(PRE + '/sessions/' + S.uid), { code }), 15000); }
+  catch (e) {
+    if (e && e.message === 'timeout') { S.conn = 'pending'; }
+    else { S.codeErr = 'That code didn’t work. Check it with the fair organizer.'; S.code = ''; ls.set('cj.code', ''); S.mode = 'needcode'; render(); return; }
+  }
+  S.code = code; ls.set('cj.code', code); S.mode = 'shared'; render();
+  subs.push(onValue(r(PRE + '/sheets'), snap => {
+    const all = snap.val() || {}; S.remote = all;
+    const mine = fromRemote(all[S.uid]?.book); let added = false;
+    Object.entries(mine).forEach(([j, en]) => { if (!S.book[j] || !Object.keys(S.book[j]).length) { S.book[j] = en; added = true; } });
+    if (added) { ls.set('cj.book', JSON.stringify(S.book)); useJudge(); }
+    if (S.conn !== 'pending') S.conn = 'live';
+    rebuildAll();
+    if (S.view === 'results') renderResults(); else if (added || !document.querySelector('.sheet')) render(); else updSafe();
+  }, () => { S.codeErr = 'That code no longer works. Ask the fair organizer for the new one.'; S.code = ''; ls.set('cj.code', ''); S.mode = 'needcode'; stopAll(); startData(); }));
+  if (Object.keys(S.book).length) pushRemote();
+}
+document.addEventListener('submit', async ev => {
+  if (ev.target.id === 'codeForm') { ev.preventDefault();
+    const c = $('#codeIn').value.trim().replace(/[^A-Za-z0-9_-]/g, ''); if (!c) return; S.codeErr = ''; joinWithCode(c); }
+  if (ev.target.id === 'setForm') { ev.preventDefault();
+    const c = $('#setIn').value.trim().replace(/[^A-Za-z0-9_-]/g, ''); if (c.length < 4) { S.setErr = 'Use at least 4 letters or numbers.'; render(); return; }
+    try { await timeout(set(r(PRE + '/private/code'), c), 15000); S.setErr = ''; joinWithCode(c); }
+    catch (e) { S.setErr = 'Not saved: this Google account isn’t one of the fair organizers in the database rules.'; render(); } }
+});
+document.addEventListener('click', async ev => { if (ev.target.id === 'orgBtn') {
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) { S.codeErr = e?.code === 'auth/popup-blocked' ? 'The sign-in window was blocked. Allow pop-ups and try again.' : ''; render(); } } });
+
+/* ---------- boot ---------- */
+$('.top small').textContent = FAIR_NAME;
+loadBook(); useJudge();
+try { const cached = JSON.parse(ls.get('cj.projects') || '[]'); if (Array.isArray(cached) && cached.length) { PROJECTS = cached; judged = PROJECTS.filter(p => p.r); if (!judged.some(p => p.n === S.sel)) S.sel = judged[0].n; } } catch (e) {}
+S.mode = 'loading'; setView();
+{ const fromUrl = (new URLSearchParams(location.search).get('code') || '').replace(/[^A-Za-z0-9_-]/g, '');
+  if (fromUrl) ls.set('cj.code', fromUrl);
+  S.code = fromUrl || ls.get('cj.code') || '';
+  if (new URLSearchParams(location.search).has('setup')) S.code = ''; }
+if (!configured) { S.mode = 'msg'; S.msg = ['Not connected yet', 'This site isn’t connected to the database yet (js/config.js).']; render(); }
+else {
+  const slow = setTimeout(() => { if (S.mode === 'loading') { S.slow = true; render(); } }, 10000);
+  onAuthStateChanged(auth, u => {
+    if (!u) { signInAnonymously(auth).catch(() => { S.mode = 'msg'; S.msg = ['Can’t connect', 'Anonymous sign-in must be turned on in Firebase → Authentication → Sign-in method.']; render(); }); return; }
+    if (S.uid === u.uid) return;
+    clearTimeout(slow); S.uid = u.uid; S.email = u.isAnonymous ? '' : (u.email || '');
+    startData();
+  });
+}
+window.addEventListener('storage', ev => { if (ev.key === 'cj.book' || ev.key === 'cj.imported') { loadBook(); useJudge(); render(); } });
+}
+</script>
+</body>
+</html>
