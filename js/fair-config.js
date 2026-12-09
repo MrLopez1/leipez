@@ -146,3 +146,14 @@ export function warnings(p) {
   if (p.note) w.push(p.note);
   return w;
 }
+
+/* ---------- award levels (ABSH rules, section VII) ---------- */
+// Based on the project's average score out of 100. Demonstrations get Participation.
+export const AWARDS = [
+  { min: 90, name: "Outstanding Scientific Achievement", short: "Outstanding", cls: "a1" },
+  { min: 80, name: "Excellent Scientific Achievement", short: "Excellent", cls: "a2" },
+  { min: 70, name: "Very Good Scientific Achievement", short: "Very Good", cls: "a3" },
+  { min: 50, name: "Honorable Mention", short: "Honorable Mention", cls: "a4" },
+  { min: 0, name: "Participation", short: "Participation", cls: "a5" }
+];
+export const awardOf = avg => (avg === undefined || avg === null ? null : AWARDS.find(a => avg >= a.min));

@@ -3,13 +3,14 @@ import { now, r, onValue, set, update, push, serverTimestamp } from "./fb.js";
 import { $, esc, sfx } from "./ui.js";
 import {
   SHIPS, QUAD, QCOL, SPECIAL, FLEET_POINTS, K, fromK, pt, fmtSec, cellsFor, randomFleet, packFleet, unpackFleet, validFleet,
-  parseCoord, shotCells, planeSVG, legendHTML, mathHTML, mkeysHTML, applyMathKey, svgPoint, whoHTML, fleetTable, invChips, standings
+  parseCoord, shotCells, inQuad, quadView, planeSVG, legendHTML, mathHTML, mkeysHTML, applyMathKey, svgPoint, whoHTML, fleetTable, invChips, standings
 } from "./battle-core.js";
 
 let code = null, uid = null, room = null;
 let saved = null, unsubFleet = null;          // my fleet as stored (hidden from everyone else)
 let myAnswer = null, ansFor = "", unsubAns = null;
 let draft = "", armed = null, msg = "", lastCells = new Set(), sending = false;
+let aimPt = null, zoom = null;                // "Tap the plane" mode: the picked point and the zoomed quadrant
 let place = { fleet: null, sel: "car", orient: "h", hover: null };
 let lastHTML = "", lastPhase = "";
 
@@ -22,7 +23,7 @@ function attach(c, u) {
 export function battlePlayerDetach() {
   if (unsubFleet) unsubFleet(); if (unsubAns) unsubAns();
   unsubFleet = unsubAns = null; code = uid = room = null; saved = null; myAnswer = null; ansFor = "";
-  draft = ""; armed = null; msg = ""; lastCells = new Set(); place = { fleet: null, sel: "car", orient: "h", hover: null }; lastHTML = ""; lastPhase = "";
+  draft = ""; armed = null; msg = ""; lastCells = new Set(); aimPt = null; zoom = null; place = { fleet: null, sel: "car", orient: "h", hover: null }; lastHTML = ""; lastPhase = "";
 }
 function watchAnswer(key) {
   if (ansFor === key) return;
@@ -42,9 +43,12 @@ export function battlePlayerRender(rm, c, u, el) {
   if (!me) { const h = `<div class="panel narrow stack"><h2>This battle started without you</h2><p class="sub">Wait for the next game, or ask your teacher.</p></div>`; if (h !== lastHTML) { el.innerHTML = h; lastHTML = h; } return; }
   if (b.roundKey) watchAnswer(b.roundKey);
   const T = b.phase, color = QCOL[me.q], ready = !!(rm.players?.[u]?.ready);
-  if (T !== lastPhase) { lastPhase = T; msg = ""; if (T !== "shoot") armed = null; if (T === "place" && !place.fleet) place.fleet = saved ? { ...saved } : Object.fromEntries(SHIPS.map(s => [s.id, null])); }
+  if (T !== lastPhase) { lastPhase = T; msg = ""; aimPt = null; if (T !== "shoot") armed = null; if (T === "place" && !place.fleet) place.fleet = saved ? { ...saved } : Object.fromEntries(SHIPS.map(s => [s.id, null])); }
   if (T === "place" && !place.fleet) place.fleet = saved ? { ...saved } : Object.fromEntries(SHIPS.map(s => [s.id, null]));
 
+  const canShoot = T === "shoot" && !me.out && (me.shots || 0) - Object.keys((rm.req || {})[u] || {}).length > 0;
+  const tapAim = b.aim === "tap", tapping = tapAim && canShoot;
+  if (!tapping) aimPt = null;
   const head = `<div class="row" style="justify-content:space-between;align-items:center"><div>${whoHTML(nameOf(u), color)} <span class="sub">· Quadrant ${QUAD[me.q].roman}</span></div><div>${invChips(me.inv)}</div></div>`;
   let side = "", placing = false;
   const myResults = Object.entries((b.results || {})[u] || {}).sort((a, c2) => (a[0] < c2[0] ? 1 : -1));
@@ -82,9 +86,10 @@ export function battlePlayerRender(rm, c, u, el) {
         <div class="row" style="justify-content:space-between;align-items:flex-end"><div><span class="label">Shots left</span><div class="shots-left">${shots - pending}</div></div>${timerBox()}</div>
         ${has.length ? `<div><span class="label">Special ammo</span><div class="btns">${has.map(([k, n]) => `<button type="button" class="ghost${armed === k ? " on" : ""}" data-pact="arm" data-v="${k}">${armed === k ? "Using: " : "Use "}${SPECIAL[k].name}${n > 1 ? ` (×${n})` : ""}</button>`).join("")}</div>
           ${armed ? `<p class="sub" style="margin-top:6px">Next shot is a <b>${SPECIAL[armed].name}</b>: ${SPECIAL[armed].desc}. It uses 1 of your shots.</p>` : ""}</div>` : ""}
-        <form class="stack" id="bFire" style="gap:8px"><label class="label" for="bCoord">Target point (x, y)</label>
+        ${tapAim ? `<div class="note"><b>Tap the point you want to hit</b> on the plane below. Use the quadrant buttons to zoom in, check the point, then press <b>Fire</b>.</div><div class="err">${esc(msg)}</div>`
+        : `<form class="stack" id="bFire" style="gap:8px"><label class="label" for="bCoord">Target point (x, y)</label>
           <div class="row" style="gap:8px;flex-wrap:nowrap"><input class="text" id="bCoord" autocomplete="off" placeholder="(3, −4)" style="max-width:220px;font-size:22px"><button class="go" type="submit" ${shots - pending > 0 ? "" : "disabled"}>Fire</button></div>
-          <div class="err">${esc(msg)}</div></form>
+          <div class="err">${esc(msg)}</div></form>`}
         ${resultsHTML}</div>`;
     } else {
       side = `<div class="panel stack">${head}${timerBox()}
@@ -103,10 +108,23 @@ export function battlePlayerRender(rm, c, u, el) {
   if (myResults[0] && myResults[0][1].cells) lastCells = new Set(myResults[0][1].cells.split("|"));
   const planeOpt = { owners, shots: b.shots || {}, sunk, myFleet, myColor: color, last: lastCells };
   if (placing) addPreview(planeOpt, me.q);
+  let aimBar = "";
+  if (tapping) {
+    if (zoom) planeOpt.view = quadView(zoom);
+    if (aimPt) planeOpt.aim = { x: aimPt[0], y: aimPt[1], kind: armed || "" };
+    const taken = aimPt && !armed && (b.shots || {})[K(aimPt[0], aimPt[1])];
+    const own = aimPt && shotCells(armed || "", aimPt[0], aimPt[1]).some(([x, y]) => inQuad(me.q, x, y));
+    aimBar = `<div class="aimbar">
+      <div class="zoomseg"><button type="button" data-pact="zoom" data-v="0" aria-pressed="${!zoom}">Whole plane</button>${[1, 2, 3, 4].map(q => `<button type="button" data-pact="zoom" data-v="${q}" aria-pressed="${zoom === q}" style="--zc:var(${QCOL[q]})">${QUAD[q].roman}${owners[q] ? `<small>${esc(owners[q].me ? "you" : owners[q].name)}</small>` : ""}</button>`).join("")}</div>
+      <div class="aimrow"><div><span class="label" style="margin:0">Target${armed ? ` · ${SPECIAL[armed].name}` : ""}</span><div class="aimpt">${aimPt ? pt(aimPt[0], aimPt[1]) : "Tap a point"}</div></div>
+        <button class="go" type="button" data-pact="tapfire" ${aimPt && !taken ? "" : "disabled"}>Fire</button></div>
+      ${taken ? `<div class="err">${pt(aimPt[0], aimPt[1])} was already shot. Tap another point.</div>` : own ? `<div class="note warn" style="padding:8px 12px">Careful: this shot lands in <b>your own</b> quadrant.</div>` : ""}
+    </div>`;
+  }
 
   const html = `<div class="layout player">
     <div class="a-side">${side}</div>
-    <div class="a-plane planebox${placing ? " placing" : ""}" id="bPlane" data-q="${me.q}">${planeSVG(planeOpt)}${legendHTML(color)}</div>
+    <div class="a-plane planebox${placing || tapping ? " placing" : ""}" id="bPlane" data-q="${me.q}">${aimBar}${planeSVG(planeOpt)}${legendHTML(color)}</div>
     <div class="a-fleet panel stack"><h3>Fleets</h3><div class="tbl">${fleetTable(b, rm.players, T === "shoot")}</div></div></div>`;
   if (html !== lastHTML) {
     const fid = document.activeElement && document.activeElement.id, coordVal = $("#bCoord") ? $("#bCoord").value : "";
@@ -169,6 +187,8 @@ document.addEventListener("click", async e => {
         break;
       }
       case "arm": armed = armed === v ? null : v; break;
+      case "zoom": zoom = +v || null; break;
+      case "tapfire": if (aimPt) { const [x, y] = aimPt; await fire(x, y); } break;
       default: return;
     }
     lastHTML = "";
@@ -176,8 +196,16 @@ document.addEventListener("click", async e => {
   }
   const mk = e.target.closest("[data-mkey]");
   if (mk && $("#bAns")) { draft = applyMathKey($("#bAns"), +mk.dataset.mkey); $("#bPrev").innerHTML = mathHTML(draft) || ""; return; }
-  // placing ships on the plane
+  // placing ships on the plane, or aiming in "Tap the plane" mode
   const svg = e.target.closest && e.target.closest("#bPlane svg");
+  if (svg && inBattle() && room.bstate.phase === "shoot" && room.bstate.aim === "tap") {
+    const me = room.bstate.players[uid], pending = Object.keys((room.req || {})[uid] || {}).length;
+    if (me.out || (me.shots || 0) - pending <= 0) return;
+    const [x, y] = svgPoint(svg, e);
+    if (Math.abs(x) > 10 || Math.abs(y) > 10) return;
+    aimPt = [x, y]; msg = ""; sfx.tick && sfx.tick(); lastHTML = "";
+    return;
+  }
   if (svg && inBattle() && room.bstate.phase === "place" && !room.players?.[uid]?.ready) {
     const me = room.bstate.players[uid], [x, y] = svgPoint(svg, e);
     const own = SHIPS.find(s => place.fleet[s.id] && place.fleet[s.id].some(c => c[0] === x && c[1] === y));
@@ -208,19 +236,23 @@ document.addEventListener("submit", async e => {
   if (e.target.id !== "bFire") return;
   e.preventDefault();
   if (!inBattle()) return;
-  const b = room.bstate, me = b.players[uid], inp = $("#bCoord");
-  const pending = Object.keys((room.req || {})[uid] || {}).length;
+  const inp = $("#bCoord");
   const c = parseCoord(inp.value);
   if (!c) { msg = "Write the point like (3, −4): x first, then y."; lastHTML = ""; return; }
-  const [x, y] = c;
-  if (Math.abs(x) > 10 || Math.abs(y) > 10) { msg = `${pt(x, y)} is off the board. x and y go from −10 to 10.`; lastHTML = ""; return; }
-  if (!armed && (b.shots || {})[K(x, y)]) { msg = `${pt(x, y)} was already shot. Pick another point.`; lastHTML = ""; return; }
-  if ((me.shots || 0) - pending <= 0) return;
+  if (await fire(c[0], c[1])) inp.value = "";
+});
+// Sends one shot (typed or tapped). The teacher's screen settles it.
+async function fire(x, y) {
+  const b = room.bstate, me = b.players[uid];
+  const pending = Object.keys((room.req || {})[uid] || {}).length;
+  if (Math.abs(x) > 10 || Math.abs(y) > 10) { msg = `${pt(x, y)} is off the board. x and y go from −10 to 10.`; lastHTML = ""; return false; }
+  if (!armed && (b.shots || {})[K(x, y)]) { msg = `${pt(x, y)} was already shot. Pick another point.`; lastHTML = ""; return false; }
+  if ((me.shots || 0) - pending <= 0) return false;
   msg = "";
   const kind = armed || "";
-  armed = null;
-  inp.value = "";
+  armed = null; aimPt = null;
   try { await set(push(r(`rooms/${code}/req/${uid}`)), { x, y, kind }); sfx.tick(); }
   catch (err) { msg = "That shot didn't go through. Time may be up."; }
   lastHTML = "";
-});
+  return true;
+}

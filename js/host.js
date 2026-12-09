@@ -14,7 +14,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
   del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 };
-const cfg = { mode: "sprint", cat: "mul", level: 2, dur: 60, rounds: 10, roundSec: 20, shootSec: 60 };
+const cfg = { mode: "sprint", cat: "mul", level: 2, dur: 60, rounds: 10, roundSec: 20, shootSec: 60, aim: "type" };
 try { Object.assign(cfg, JSON.parse(store.get("msl.cfg") || "{}")); } catch (e) {}
 
 let user = null, code = null, room = null, unsub = null, tickT = null, viewKey = "";
@@ -22,7 +22,7 @@ let busy = false;           // guards finish / reveal so they run once
 let qrFor = "";
 const newSeed = () => Math.floor(Math.random() * 2147483647);
 const modeName = m => (m === "sprint" ? "Sprint race" : m === "battle" ? "Coordinate Battleship" : "Rounds");
-const settingsLabel = s => s.mode === "battle" ? `Coordinate Battleship · ${s.shootSec || 60} s to shoot` : `${catName(s.cat)} · ${lvlName(s.level)} · ${s.mode === "sprint" ? `${s.dur} s sprint` : `${s.rounds} rounds of ${s.roundSec} s`}`;
+const settingsLabel = s => s.mode === "battle" ? `Coordinate Battleship · ${s.shootSec || 60} s to shoot · ${s.aim === "tap" ? "tap to aim" : "type coordinates"}` : `${catName(s.cat)} · ${lvlName(s.level)} · ${s.mode === "sprint" ? `${s.dur} s sprint` : `${s.rounds} rounds of ${s.roundSec} s`}`;
 const joinBase = () => new URL("./", location.href).href;
 
 battleInit({ newGame: () => { store.del("msl.host"); goHome(); } });
@@ -93,9 +93,11 @@ function syncModeFields() {
   $("#eventWrap").hidden = battle;
   $("#lvlWrap").hidden = battle;
   $("#shootWrap").hidden = !battle;
+  $("#aimWrap").hidden = !battle;
   $("#battleNote").hidden = !battle;
 }
 seg($("#modeSeg"), [{ v: "sprint", label: "Sprint race" }, { v: "rounds", label: "Rounds" }, { v: "battle", label: "Coordinate Battleship" }], () => cfg.mode, v => { cfg.mode = v; syncModeFields(); saveCfg(); });
+seg($("#aimSeg"), [{ v: "type", label: "Type coordinates" }, { v: "tap", label: "Tap the plane" }], () => cfg.aim, v => { cfg.aim = v; saveCfg(); });
 seg($("#shootSeg"), [30, 60, 90].map(v => ({ v, label: v + " s" })), () => cfg.shootSec, v => { cfg.shootSec = +v; saveCfg(); });
 seg($("#lvlSeg"), LEVELS, () => cfg.level, v => { cfg.level = +v; saveCfg(); });
 seg($("#durSeg"), [30, 60, 90, 120].map(v => ({ v, label: v === 120 ? "2 min" : v + " s" })), () => cfg.dur, v => { cfg.dur = +v; saveCfg(); });
@@ -117,7 +119,7 @@ $("#createBtn").addEventListener("click", async () => {
     const settings = cfg.mode === "sprint"
       ? { mode: "sprint", cat: cfg.cat, level: cfg.level, dur: cfg.dur }
       : cfg.mode === "battle"
-        ? { mode: "battle", shootSec: cfg.shootSec }
+        ? { mode: "battle", shootSec: cfg.shootSec, aim: cfg.aim === "tap" ? "tap" : "type" }
         : { mode: "rounds", cat: cfg.cat, level: cfg.level, rounds: cfg.rounds, roundSec: cfg.roundSec };
     await set(r("rooms/" + c), { hostUid: user.uid, createdAt: serverTimestamp(), status: "lobby", seed: newSeed(), settings });
     store.set("msl.host", c);

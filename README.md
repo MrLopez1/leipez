@@ -22,7 +22,7 @@ On the teacher page, the **Leaderboard** tab shows the same boards and the lates
   1. You give a problem out loud or on the board, choose the time and start the timer.
   2. Students write their answer on their phones with math buttons (fractions, √, exponents, sin/cos/log…) and send it.
   3. You mark each answer right or wrong. The fastest correct answer gets 4 shots, other correct answers 3, and wrong or no answer 0.
-  4. Students have 60 seconds (you can choose 30–90) to fire by typing coordinates. A typo can hit their own ship. Every shot appears on the projector as a hit or a miss, and sunk ships are revealed.
+  4. Students have 60 seconds (you can choose 30–90) to fire. When you set up the game, choose how they aim: **Type coordinates** (a typo can hit their own ship) or **Tap the plane** (they tap the point on their phone, can zoom into a quadrant, check the point and press Fire; the phone warns them before they shoot their own quadrant). Every shot appears on the projector as a hit or a miss, and sunk ships are revealed.
   5. Three special shots are hidden on the axes: a horizontal line of 4 on the x-axis, a vertical line of 4 on the y-axis, and a 3 × 3 blast on either axis. The first student to shoot that point keeps it, and using one takes one of their shots.
   6. A player whose 5 ships are all sunk is out, and the last fleet afloat wins. If you end the game early, the most ship points left wins.
 
@@ -140,6 +140,8 @@ Note for the 2nd quarter: 5 classes × 16 seats = 80 seats for 81 students. The 
 **Rubrics:** Category A and B use the ABSH Science Fair Rubric (5 levels per criterion, two positive comments and one suggestion). STEAM projects use the Invention and Innovation rubric or the Robotics rubric from the addendum. All three total 100. They live in `js/fair-config.js`.
 
 **Ranking:** Category A by grade (7th–11th); Category B by 7th–9th and 10th–11th; STEAM by 7th–9th and 10th–11th (inventions and robotics together). A project's place uses the average of its submitted scores. Drafts don't count. Ties share a place.
+
+**Award levels (teacher page and CSV only):** from the average, following the ABSH rules: 90–100 Outstanding Scientific Achievement, 80–89 Excellent, 70–79 Very Good, 50–69 Honorable Mention, below 50 Participation. Demonstrations get Participation. The live results page doesn't show them.
 
 **During the fair:** judges' drafts save as they score, so they can leave a project and come back. **Submit** becomes available once every criterion has a score, and judges can still change a submitted score while judging is open. You can move a project to another category or division at any time. If the move changes its rubric, its old scores stop counting and the judges score it again. **New PIN** signs a judge out everywhere. **Close judging** locks every score. **Download all scores (CSV)** gives every judge's criteria, totals and comments.
 

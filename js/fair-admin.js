@@ -5,7 +5,7 @@ import {
 } from "./fb.js";
 import { $, esc, showOnly, ordinal } from "./ui.js";
 import {
-  FAIR, FAIR_NAME, RUBRICS, CATS, STEAM_TYPES, items, rubricOf, levelsFor, levelName, divKey, divLabel, memberList, warnings
+  FAIR, FAIR_NAME, RUBRICS, CATS, STEAM_TYPES, items, rubricOf, levelsFor, levelName, divKey, divLabel, memberList, warnings, awardOf
 } from "./fair-config.js";
 import { base, withTimeout, projectList, summarize, divisions, publish } from "./fair-core.js";
 import { SEED } from "./fair-seed.js";
@@ -178,6 +178,7 @@ function renderScores(sum) {
         <span class="rank${pl && pl <= 3 ? " gold" : ""}">${pl ? ordinal(pl) : "–"}</span>
         <span class="sf-who"><b>${esc(p.num ?? "")}. ${esc(p.title || "(no name)")}</b><small>${esc(memberList(p).join(", "))}${p.cat === "STEAM" ? " · " + esc(STEAM_TYPES[p.stype === "rob" ? "rob" : "inv"]) : ""}</small></span>
         <span class="sub" style="white-space:nowrap">${pr.final} submitted${pr.draft ? `, ${pr.draft} draft` : ""}</span>
+        <span class="sf-award">${awardOf(sum.avg[p.id]) ? `<span class="sf-aw ${awardOf(sum.avg[p.id]).cls}">${esc(awardOf(sum.avg[p.id]).short)}</span>` : ""}</span>
         <span class="num sf-avg">${sum.avg[p.id] !== undefined ? sum.avg[p.id].toFixed(1) : "—"}</span></summary>
         ${list.length ? `<div class="sf-judgings">${list.map(s => {
           const old = s.rubric !== rub;
@@ -208,10 +209,10 @@ $("#csvBtn").addEventListener("click", () => {
   const P = D.projects || {}, S = D.scores || {}, sum = summarize(P, S);
   const crits = [];
   for (const k of Object.keys(RUBRICS)) for (const it of items(k)) if (!crits.includes(it.title)) crits.push(it.title);
-  const head = ["Project #", "Project", "Students", "Category", "STEAM type", "Division", "Place", "Average", "Judge", "Status", "Counted", "Total", ...crits, "Positive comment 1", "Positive comment 2", "Suggestion"];
+  const head = ["Project #", "Project", "Students", "Category", "STEAM type", "Division", "Place", "Average", "Award", "Judge", "Status", "Counted", "Total", ...crits, "Positive comment 1", "Positive comment 2", "Suggestion"];
   const rows = [head];
   for (const p of projectList(P)) {
-    const rub = rubricOf(p), base0 = [p.num ?? "", p.title || "", memberList(p).join(", "), (CATS[p.cat] || {}).name || "", p.cat === "STEAM" ? STEAM_TYPES[p.stype === "rob" ? "rob" : "inv"] : "", divKey(p) ? divLabel(divKey(p)) : "", sum.places[p.id] || "", sum.avg[p.id] ?? ""];
+    const rub = rubricOf(p), base0 = [p.num ?? "", p.title || "", memberList(p).join(", "), (CATS[p.cat] || {}).name || "", p.cat === "STEAM" ? STEAM_TYPES[p.stype === "rob" ? "rob" : "inv"] : "", divKey(p) ? divLabel(divKey(p)) : "", sum.places[p.id] || "", sum.avg[p.id] ?? "", p.cat === "X" ? "Participation (demonstration)" : (awardOf(sum.avg[p.id]) || {}).name || ""];
     const list = Object.entries(S[p.id] || {});
     if (!list.length) { rows.push([...base0, "", "", "", "", ...crits.map(() => ""), "", "", ""]); continue; }
     for (const [jid, s] of list) {

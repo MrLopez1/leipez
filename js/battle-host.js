@@ -60,7 +60,7 @@ export async function battleStart(c, rm) {
   await remove(r("banswers/" + c)).catch(() => {});
   upd.status = "battle";
   upd.req = null;
-  upd.bstate = { phase: "place", round: 1, roundKey: "r1", ansSec: 60, shootSec: rm.settings.shootSec || 60, players };
+  upd.bstate = { phase: "place", round: 1, roundKey: "r1", ansSec: 60, shootSec: rm.settings.shootSec || 60, aim: rm.settings.aim === "tap" ? "tap" : "type", players };
   await update(r("rooms/" + c), upd);
   attach(c);
 }
@@ -311,7 +311,7 @@ export function battleRender(rm, c, el) {
       <div class="btns"><button class="go" data-bact="give" ${allMarked ? "" : "disabled"}>Give shots and start shooting</button>${allMarked ? "" : '<span class="sub">Mark every answer first.</span>'}</div></div>`;
   } else if (T === "shoot") {
     side = `<div class="panel stack">
-      <div><span class="label">Round ${b.round} · shooting</span><h2>Students are firing</h2><p class="sub">They type coordinates on their phones. Every shot appears on the board.</p></div>
+      <div><span class="label">Round ${b.round} · shooting</span><h2>Students are firing</h2><p class="sub">${b.aim === "tap" ? "They tap the point on the plane on their phones." : "They type coordinates on their phones."} Every shot appears on the board.</p></div>
       ${timerBox()}
       <div class="btns"><button class="ghost" data-bact="stopshoot">End shooting now</button></div></div>`;
   } else if (T === "over") {

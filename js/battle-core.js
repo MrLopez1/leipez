@@ -79,8 +79,10 @@ export function shotCells(kind, x, y) {
 /* ---------- the plane ----------
    o = { owners: {1..4: {name, color, out, me}}, shots: {"x,y": {res, kind}}, sunk: [cells…],
          myFleet, myColor, preview: {cells, ok}, hover: [x,y], last: Set(keys), ammo: [{x,y}] } */
+// Zoomed view of one quadrant (with the axes next to it), for tapping on a phone.
+export const quadView = q => { const { sx, sy } = QUAD[q]; return `${sx > 0 ? -1.4 : -11.7} ${sy > 0 ? -11.7 : -1.4} 13.1 13.1`; };
 export function planeSVG(o) {
-  let s = `<svg class="plane" viewBox="-12 -12 24 24" role="img" aria-label="Cartesian plane from −10 to 10 on both axes">`;
+  let s = `<svg class="plane${o.view ? " zoomed" : ""}" viewBox="${o.view || "-12 -12 24 24"}" role="img" aria-label="Cartesian plane from −10 to 10 on both axes">`;
   for (let q = 1; q <= 4; q++) {
     const { sx, sy, roman } = QUAD[q], ow = o.owners[q];
     const col = ow ? `var(${ow.color})` : "var(--muted)";
@@ -125,6 +127,12 @@ export function planeSVG(o) {
   }
   if (o.hover) { const [x, y] = o.hover; s += `<text x="${x + 0.4}" y="${-y - 0.5}" font-size=".55" font-weight="700" font-family="Atkinson Hyperlegible,sans-serif" fill="var(--ink)">${pt(x, y)}</text>`; }
   for (const a of o.ammo || []) s += `<circle cx="${a.x}" cy="${-a.y}" r=".3" fill="none" stroke="var(--hl)" stroke-width=".12"/>`;
+  if (o.aim) {   // the point a student picked by tapping, and every point the shot will cover
+    const { x, y, kind } = o.aim;
+    for (const [a, b] of shotCells(kind, x, y)) s += `<rect x="${a - 0.42}" y="${-b - 0.42}" width=".84" height=".84" rx=".14" fill="var(--hl)" fill-opacity=".55" stroke="var(--ink)" stroke-width=".05"/>`;
+    s += `<circle cx="${x}" cy="${-y}" r=".62" fill="none" stroke="var(--ink)" stroke-width=".09"/><path d="M${x - 0.95} ${-y}H${x - 0.3}M${x + 0.3} ${-y}H${x + 0.95}M${x} ${-y - 0.95}V${-y - 0.3}M${x} ${-y + 0.3}V${-y + 0.95}" stroke="var(--ink)" stroke-width=".09" stroke-linecap="round"/>`;
+    s += `<text x="${x + 0.75}" y="${-y - 0.75}" font-size=".62" font-weight="700" font-family="Atkinson Hyperlegible,sans-serif" fill="var(--ink)" stroke="var(--surface)" stroke-width=".18" paint-order="stroke">${pt(x, y)}</text>`;
+  }
   return s + "</svg>";
 }
 export const legendHTML = myColor => `<div class="legend">
