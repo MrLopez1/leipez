@@ -188,12 +188,12 @@
   }
   .d-face .l, .d-face .n { font-weight: 900; line-height: .9; }
   .d-face .l { margin-bottom: 7cqw; }
-  #dBall { width: min(82vh, 58vw); }
+  #dBall { width: min(82vh, 56vw); }
   /* Sizes are relative to the white circle (cqw), so letter + number fill it. */
   #dBall .l, #dPrevBall .l { font-size: min(15vh, 10.5vw); font-size: 24cqw; line-height: .78; }
   #dBall .n, #dPrevBall .n { font-size: min(42vh, 29vw); font-size: 57cqw; line-height: .76; letter-spacing: -.02em; }
   #dBall.empty .n { font-size: min(13vh, 9vw); font-size: 21cqw; letter-spacing: .03em; color: #6b7280; }
-  #dPrevBall { width: min(46vh, 27vw); }
+  #dPrevBall { width: min(62vh, 35vw); }
   #dBall.pop { animation: pop .45s ease-out; }
   .d-count { position: fixed; right: 2vw; bottom: 2vh; font-size: min(3.5vh, 2vw); color: #6b7280; font-variant-numeric: tabular-nums; }
   .d-hint {
@@ -264,13 +264,13 @@
 
 <!-- Projector view: only shown when the page is opened as bingo.html?display=1 -->
   <div id="display">
-    <div class="d-col">
-      <div class="d-label">Current</div>
-      <div class="d-ball empty" id="dBall"><div class="d-face"><div class="l" id="dLetter"></div><div class="n" id="dNum">BINGO</div></div></div>
-    </div>
     <div class="d-col" id="dPrev" style="display:none;">
       <div class="d-label">Previous</div>
       <div class="d-ball" id="dPrevBall"><div class="d-face"><div class="l" id="dPrevLetter"></div><div class="n" id="dPrevNum"></div></div></div>
+    </div>
+    <div class="d-col">
+      <div class="d-label">Current</div>
+      <div class="d-ball empty" id="dBall"><div class="d-face"><div class="l" id="dLetter"></div><div class="n" id="dNum">BINGO</div></div></div>
     </div>
     <div class="d-count" id="dCount"></div>
     <div class="d-hint" id="dHint">Click anywhere (or press F) for full screen</div>
