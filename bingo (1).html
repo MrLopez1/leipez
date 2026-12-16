@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bingo Caller</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --panel: #ffffff;
+    --ink: #111827;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --cell: #f3f4f6;
+    --B: #2563eb;
+    --I: #dc2626;
+    --N: #7c3aed;
+    --G: #16a34a;
+    --O: #ea580c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 24px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+  }
+  header h1 { margin: 0; font-size: 1.5rem; letter-spacing: 0.02em; }
+  header h1 span { color: var(--muted); font-weight: 500; }
+  .count { color: var(--muted); font-size: 1rem; font-variant-numeric: tabular-nums; }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(340px, 460px) 1fr;
+    gap: 20px;
+    padding: 20px 24px;
+    min-height: 0;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px;
+  }
+
+  /* Left side */
+  .left { display: flex; flex-direction: column; gap: 18px; }
+  .ball-wrap { display: flex; justify-content: center; padding: 8px 0; }
+  .ball {
+    width: min(400px, 82vw);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--cell);
+    border: 14px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: border-color .2s, background .2s;
+  }
+  .ball .letter { font-size: clamp(2.6rem, 6vw, 4.8rem); font-weight: 800; line-height: 1; color: var(--muted); }
+  .ball .num { font-size: clamp(5.5rem, 14vw, 11rem); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .ball.empty .num { font-size: 1.2rem; font-weight: 600; color: var(--muted); }
+  .ball.pop { animation: pop .35s ease-out; }
+  @keyframes pop { 0% { transform: scale(.85); } 70% { transform: scale(1.04); } 100% { transform: scale(1); } }
+
+  .recent-label { font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 8px; }
+  .recent { display: flex; gap: 8px; min-height: 52px; flex-wrap: wrap; }
+  .chip {
+    width: 52px; height: 52px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: .95rem;
+  }
+
+  .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button, select {
+    font: inherit;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+    padding: 12px 14px;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { background: var(--cell); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .primary {
+    grid-column: 1 / -1;
+    background: var(--ink);
+    color: #fff;
+    border-color: var(--ink);
+    font-size: 1.25rem;
+    font-weight: 700;
+    padding: 16px;
+  }
+  .primary:hover:not(:disabled) { background: #000; }
+  .on { background: var(--G) !important; color: #fff; border-color: var(--G); }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; grid-column: 1 / -1; }
+  .row label { color: var(--muted); font-size: .95rem; }
+  .row select { padding: 8px 10px; }
+  .voice-select { width: 100%; text-align: center; text-align-last: center; }
+  .voice-select.on { background: var(--G); color: #fff; border-color: var(--G); }
+  .hint { color: var(--muted); font-size: .85rem; text-align: center; margin: 0; }
+
+  /* Board */
+  .board-panel { display: flex; flex-direction: column; min-height: 0; }
+  .board {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(16, 1fr);
+    grid-template-rows: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .board .head {
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 800; border-radius: 8px;
+    font-size: clamp(1rem, 2.4vw, 2rem);
+  }
+  .board .cell {
+    display: flex; align-items: center; justify-content: center;
+    background: var(--cell);
+    color: #c4c8cf;
+    border-radius: 8px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(.8rem, 1.6vw, 1.6rem);
+    min-height: 34px;
+    transition: background .2s, color .2s;
+  }
+  .board .cell.called { color: #fff; }
+  .board .cell.latest { outline: 4px solid var(--ink); outline-offset: -4px; }
+
+  /* Confirm bar */
+  .confirm {
+    display: none;
+    grid-column: 1 / -1;
+    background: #fef3c7;
+    border: 1px solid #fcd34d;
+    border-radius: 10px;
+    padding: 10px 12px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: .95rem;
+  }
+  .confirm.show { display: flex; }
+  .confirm button { padding: 6px 12px; }
+
+  @media (max-width: 860px) {
+    main { grid-template-columns: 1fr; }
+    .board { grid-template-columns: repeat(8, 1fr); grid-template-rows: none; }
+    .board .head { grid-column: 1 / -1; padding: 6px; }
+    .board .cell { aspect-ratio: 1; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>BINGO <span>Caller</span></h1>
+    <div class="count" id="count">0 called · 75 left</div>
+  </header>
+
+  <main>
+    <section class="left">
+      <div class="panel">
+        <div class="ball-wrap">
+          <div class="ball empty" id="ball">
+            <div class="letter" id="ballLetter"></div>
+            <div class="num" id="ballNum">Press Call</div>
+          </div>
+        </div>
+        <div class="recent-label">Previous calls</div>
+        <div class="recent" id="recent"></div>
+      </div>
+
+      <div class="panel controls">
+        <button class="primary" id="callBtn">Call Next Number</button>
+        <button id="autoBtn">Auto-call: Off</button>
+        <select id="voiceSel" class="voice-select" aria-label="Voice">
+          <option value="off">Voice: Off</option>
+          <option value="en">Voice: English</option>
+          <option value="es">Voz: Español</option>
+        </select>
+        <div class="row">
+          <label for="speed">Seconds between auto-calls</label>
+          <select id="speed">
+            <option value="3">3</option>
+            <option value="5">5</option>
+            <option value="8" selected>8</option>
+            <option value="10">10</option>
+            <option value="15">15</option>
+            <option value="20">20</option>
+          </select>
+        </div>
+        <button id="undoBtn">Undo Last Call</button>
+        <button id="fsBtn">Full Screen</button>
+        <button id="newBtn" style="grid-column: 1 / -1;">New Game</button>
+        <div class="confirm" id="confirm">
+          <span>Clear the board and start over?</span>
+          <span>
+            <button id="confirmYes">Yes, new game</button>
+            <button id="confirmNo">Cancel</button>
+          </span>
+        </div>
+        <p class="hint" style="grid-column: 1 / -1;">Tip: press the Space bar to call the next number.</p>
+      </div>
+    </section>
+
+    <section class="panel board-panel">
+      <div class="board" id="board"></div>
+    </section>
+  </main>
+
+<script>
+(function () {
+  var LETTERS = ['B', 'I', 'N', 'G', 'O'];
+  var STORAGE_KEY = 'bingoCaller.v1';
+
+  var called = [];      // numbers in the order they were called
+  var autoTimer = null;
+  var voiceMode = 'off';   // 'off' | 'en' | 'es'
+  var ES_LETTERS = { B: 'Be', I: 'I', N: 'Ene', G: 'Ge', O: 'O' };
+
+  var el = function (id) { return document.getElementById(id); };
+  var ball = el('ball'), ballLetter = el('ballLetter'), ballNum = el('ballNum');
+  var recent = el('recent'), count = el('count'), board = el('board');
+  var callBtn = el('callBtn'), autoBtn = el('autoBtn'), voiceSel = el('voiceSel');
+  var undoBtn = el('undoBtn'), newBtn = el('newBtn'), fsBtn = el('fsBtn');
+  var speedSel = el('speed'), confirmBox = el('confirm');
+
+  function letterFor(n) { return LETTERS[Math.floor((n - 1) / 15)]; }
+  function colorFor(n) { return 'var(--' + letterFor(n) + ')'; }
+
+  // ----- Save / load so a page refresh doesn't lose the game -----
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        called: called, voice: voiceMode, speed: speedSel.value
+      }));
+    } catch (e) { /* storage unavailable; ignore */ }
+  }
+  function load() {
+    try {
+      var data = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (!data) return;
+      if (Array.isArray(data.called)) {
+        called = data.called.filter(function (n, i, arr) {
+          return Number.isInteger(n) && n >= 1 && n <= 75 && arr.indexOf(n) === i;
+        });
+      }
+      if (data.voice === true) voiceMode = 'en';          // older saved setting
+      else if (data.voice === 'en' || data.voice === 'es') voiceMode = data.voice;
+      if (data.speed) speedSel.value = data.speed;
+    } catch (e) { /* ignore bad data */ }
+  }
+
+  // ----- Build the board once -----
+  var cells = {};
+  function buildBoard() {
+    board.innerHTML = '';
+    LETTERS.forEach(function (L, row) {
+      var head = document.createElement('div');
+      head.className = 'head';
+      head.textContent = L;
+      head.style.background = 'var(--' + L + ')';
+      board.appendChild(head);
+      for (var i = 1; i <= 15; i++) {
+        var n = row * 15 + i;
+        var c = document.createElement('div');
+        c.className = 'cell';
+        c.textContent = n;
+        cells[n] = c;
+        board.appendChild(c);
+      }
+    });
+  }
+
+  // ----- Draw everything from the current state -----
+  function render(animate) {
+    var last = called[called.length - 1];
+
+    if (last) {
+      ball.classList.remove('empty');
+      ballLetter.textContent = letterFor(last);
+      ballNum.textContent = last;
+      ball.style.borderColor = colorFor(last);
+      ballLetter.style.color = colorFor(last);
+      if (animate) {
+        ball.classList.remove('pop');
+        void ball.offsetWidth;
+        ball.classList.add('pop');
+      }
+    } else {
+      ball.classList.add('empty');
+      ballLetter.textContent = '';
+      ballNum.textContent = 'Press Call';
+      ball.style.borderColor = '';
+    }
+
+    // previous 5 calls, newest first (not counting the current one)
+    recent.innerHTML = '';
+    called.slice(-6, -1).reverse().forEach(function (n) {
+      var chip = document.createElement('div');
+      chip.className = 'chip';
+      chip.style.background = colorFor(n);
+      chip.textContent = letterFor(n) + n;
+      recent.appendChild(chip);
+    });
+
+    for (var n = 1; n <= 75; n++) {
+      var isCalled = called.indexOf(n) !== -1;
+      cells[n].classList.toggle('called', isCalled);
+      cells[n].classList.toggle('latest', n === last);
+      cells[n].style.background = isCalled ? colorFor(n) : '';
+    }
+
+    var left = 75 - called.length;
+    count.textContent = called.length + ' called · ' + left + ' left';
+    callBtn.disabled = left === 0;
+    callBtn.textContent = left === 0 ? 'All numbers called' : 'Call Next Number';
+    undoBtn.disabled = called.length === 0;
+    voiceSel.value = voiceMode;
+    voiceSel.classList.toggle('on', voiceMode !== 'off');
+  }
+
+  // ----- Random pick (uses crypto when available for a fair draw) -----
+  function randomIndex(max) {
+    if (window.crypto && crypto.getRandomValues) {
+      var buf = new Uint32Array(1);
+      var limit = Math.floor(0x100000000 / max) * max;
+      do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+      return buf[0] % max;
+    }
+    return Math.floor(Math.random() * max);
+  }
+
+  // Pick the best installed voice for a language (prefers Latin American Spanish).
+  function pickVoice(mode) {
+    try {
+      var voices = speechSynthesis.getVoices() || [];
+      var prefs = mode === 'es'
+        ? ['es-MX', 'es-US', 'es-419', 'es-HN', 'es-CO', 'es-ES', 'es']
+        : ['en-US', 'en-GB', 'en'];
+      for (var i = 0; i < prefs.length; i++) {
+        for (var j = 0; j < voices.length; j++) {
+          var lang = (voices[j].lang || '').replace('_', '-');
+          if (lang.toLowerCase().indexOf(prefs[i].toLowerCase()) === 0) return voices[j];
+        }
+      }
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+
+  function speak(n) {
+    if (voiceMode === 'off' || !('speechSynthesis' in window)) return;
+    try {
+      speechSynthesis.cancel();
+      var L = letterFor(n);
+      var text = voiceMode === 'es' ? ES_LETTERS[L] + ', ' + n : L + ', ' + n;
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = voiceMode === 'es' ? 'es-MX' : 'en-US';
+      var v = pickVoice(voiceMode);
+      if (v) { u.voice = v; u.lang = v.lang; }
+      u.rate = 0.9;
+      speechSynthesis.speak(u);
+    } catch (e) { /* ignore */ }
+  }
+  // Some browsers load their voice list late.
+  if ('speechSynthesis' in window) {
+    try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = function () {}; } catch (e) {}
+  }
+
+  function callNext() {
+    var remaining = [];
+    for (var n = 1; n <= 75; n++) if (called.indexOf(n) === -1) remaining.push(n);
+    if (remaining.length === 0) { stopAuto(); return; }
+    var pick = remaining[randomIndex(remaining.length)];
+    called.push(pick);
+    save();
+    render(true);
+    speak(pick);
+    if (remaining.length === 1) stopAuto();
+  }
+
+  function undo() {
+    if (!called.length) return;
+    called.pop();
+    save();
+    render(false);
+  }
+
+  function startAuto() {
+    stopAuto();
+    if (called.length >= 75) return;
+    autoTimer = setInterval(callNext, Number(speedSel.value) * 1000);
+    autoBtn.textContent = 'Auto-call: On';
+    autoBtn.classList.add('on');
+  }
+  function stopAuto() {
+    if (autoTimer) clearInterval(autoTimer);
+    autoTimer = null;
+    autoBtn.textContent = 'Auto-call: Off';
+    autoBtn.classList.remove('on');
+  }
+
+  function newGame() {
+    stopAuto();
+    called = [];
+    confirmBox.classList.remove('show');
+    save();
+    render(false);
+  }
+
+  // ----- Wire up controls -----
+  callBtn.addEventListener('click', callNext);
+  undoBtn.addEventListener('click', undo);
+  autoBtn.addEventListener('click', function () { autoTimer ? stopAuto() : startAuto(); });
+  voiceSel.addEventListener('change', function () {
+    voiceMode = voiceSel.value;
+    save();
+    render(false);
+    var last = called[called.length - 1];
+    if (last) speak(last);   // quick preview of the chosen voice
+  });
+  speedSel.addEventListener('change', function () { save(); if (autoTimer) startAuto(); });
+  newBtn.addEventListener('click', function () {
+    if (called.length === 0) return newGame();
+    confirmBox.classList.add('show');
+  });
+  el('confirmYes').addEventListener('click', newGame);
+  el('confirmNo').addEventListener('click', function () { confirmBox.classList.remove('show'); });
+  fsBtn.addEventListener('click', function () {
+    if (!document.fullscreenElement) {
+      if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen();
+    }
+  });
+  document.addEventListener('fullscreenchange', function () {
+    fsBtn.textContent = document.fullscreenElement ? 'Exit Full Screen' : 'Full Screen';
+  });
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'select' || tag === 'input') return;
+    if (e.code === 'Space' || e.key === ' ') {
+      e.preventDefault();
+      if (!callBtn.disabled) callNext();
+    }
+  });
+
+  buildBoard();
+  load();
+  render(false);
+})();
+</script>
+</body>
+</html>
