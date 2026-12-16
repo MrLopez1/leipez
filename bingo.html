@@ -42,7 +42,7 @@
   main {
     flex: 1;
     display: grid;
-    grid-template-columns: minmax(300px, 380px) 1fr;
+    grid-template-columns: minmax(340px, 460px) 1fr;
     gap: 20px;
     padding: 20px 24px;
     min-height: 0;
@@ -58,19 +58,19 @@
   .left { display: flex; flex-direction: column; gap: 18px; }
   .ball-wrap { display: flex; justify-content: center; padding: 8px 0; }
   .ball {
-    width: min(260px, 60vw);
+    width: min(400px, 82vw);
     aspect-ratio: 1;
     border-radius: 50%;
     background: var(--cell);
-    border: 10px solid var(--line);
+    border: 14px solid var(--line);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     transition: border-color .2s, background .2s;
   }
-  .ball .letter { font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 800; line-height: 1; color: var(--muted); }
-  .ball .num { font-size: clamp(4rem, 11vw, 7rem); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .ball .letter { font-size: clamp(2.6rem, 6vw, 4.8rem); font-weight: 800; line-height: 1; color: var(--muted); }
+  .ball .num { font-size: clamp(5.5rem, 14vw, 11rem); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
   .ball.empty .num { font-size: 1.2rem; font-weight: 600; color: var(--muted); }
   .ball.pop { animation: pop .35s ease-out; }
   @keyframes pop { 0% { transform: scale(.85); } 70% { transform: scale(1.04); } 100% { transform: scale(1); } }
@@ -109,6 +109,8 @@
   .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; grid-column: 1 / -1; }
   .row label { color: var(--muted); font-size: .95rem; }
   .row select { padding: 8px 10px; }
+  .voice-select { width: 100%; text-align: center; text-align-last: center; }
+  .voice-select.on { background: var(--G); color: #fff; border-color: var(--G); }
   .hint { color: var(--muted); font-size: .85rem; text-align: center; margin: 0; }
 
   /* Board */
@@ -185,7 +187,11 @@
       <div class="panel controls">
         <button class="primary" id="callBtn">Call Next Number</button>
         <button id="autoBtn">Auto-call: Off</button>
-        <button id="voiceBtn">Voice: Off</button>
+        <select id="voiceSel" class="voice-select" aria-label="Voice">
+          <option value="off">Voice: Off</option>
+          <option value="en">Voice: English</option>
+          <option value="es">Voz: Español</option>
+        </select>
         <div class="row">
           <label for="speed">Seconds between auto-calls</label>
           <select id="speed">
@@ -223,12 +229,13 @@
 
   var called = [];      // numbers in the order they were called
   var autoTimer = null;
-  var voiceOn = false;
+  var voiceMode = 'off';   // 'off' | 'en' | 'es'
+  var ES_LETTERS = { B: 'Be', I: 'I', N: 'Ene', G: 'Ge', O: 'O' };
 
   var el = function (id) { return document.getElementById(id); };
   var ball = el('ball'), ballLetter = el('ballLetter'), ballNum = el('ballNum');
   var recent = el('recent'), count = el('count'), board = el('board');
-  var callBtn = el('callBtn'), autoBtn = el('autoBtn'), voiceBtn = el('voiceBtn');
+  var callBtn = el('callBtn'), autoBtn = el('autoBtn'), voiceSel = el('voiceSel');
   var undoBtn = el('undoBtn'), newBtn = el('newBtn'), fsBtn = el('fsBtn');
   var speedSel = el('speed'), confirmBox = el('confirm');
 
@@ -239,7 +246,7 @@
   function save() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        called: called, voice: voiceOn, speed: speedSel.value
+        called: called, voice: voiceMode, speed: speedSel.value
       }));
     } catch (e) { /* storage unavailable; ignore */ }
   }
@@ -252,7 +259,8 @@
           return Number.isInteger(n) && n >= 1 && n <= 75 && arr.indexOf(n) === i;
         });
       }
-      voiceOn = !!data.voice;
+      if (data.voice === true) voiceMode = 'en';          // older saved setting
+      else if (data.voice === 'en' || data.voice === 'es') voiceMode = data.voice;
       if (data.speed) speedSel.value = data.speed;
     } catch (e) { /* ignore bad data */ }
   }
@@ -322,8 +330,8 @@
     callBtn.disabled = left === 0;
     callBtn.textContent = left === 0 ? 'All numbers called' : 'Call Next Number';
     undoBtn.disabled = called.length === 0;
-    voiceBtn.textContent = 'Voice: ' + (voiceOn ? 'On' : 'Off');
-    voiceBtn.classList.toggle('on', voiceOn);
+    voiceSel.value = voiceMode;
+    voiceSel.classList.toggle('on', voiceMode !== 'off');
   }
 
   // ----- Random pick (uses crypto when available for a fair draw) -----
@@ -337,15 +345,40 @@
     return Math.floor(Math.random() * max);
   }
 
+  // Pick the best installed voice for a language (prefers Latin American Spanish).
+  function pickVoice(mode) {
+    try {
+      var voices = speechSynthesis.getVoices() || [];
+      var prefs = mode === 'es'
+        ? ['es-MX', 'es-US', 'es-419', 'es-HN', 'es-CO', 'es-ES', 'es']
+        : ['en-US', 'en-GB', 'en'];
+      for (var i = 0; i < prefs.length; i++) {
+        for (var j = 0; j < voices.length; j++) {
+          var lang = (voices[j].lang || '').replace('_', '-');
+          if (lang.toLowerCase().indexOf(prefs[i].toLowerCase()) === 0) return voices[j];
+        }
+      }
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+
   function speak(n) {
-    if (!voiceOn || !('speechSynthesis' in window)) return;
+    if (voiceMode === 'off' || !('speechSynthesis' in window)) return;
     try {
       speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance(letterFor(n) + ', ' + n);
-      u.lang = 'en-US';
+      var L = letterFor(n);
+      var text = voiceMode === 'es' ? ES_LETTERS[L] + ', ' + n : L + ', ' + n;
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = voiceMode === 'es' ? 'es-MX' : 'en-US';
+      var v = pickVoice(voiceMode);
+      if (v) { u.voice = v; u.lang = v.lang; }
       u.rate = 0.9;
       speechSynthesis.speak(u);
     } catch (e) { /* ignore */ }
+  }
+  // Some browsers load their voice list late.
+  if ('speechSynthesis' in window) {
+    try { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = function () {}; } catch (e) {}
   }
 
   function callNext() {
@@ -393,7 +426,13 @@
   callBtn.addEventListener('click', callNext);
   undoBtn.addEventListener('click', undo);
   autoBtn.addEventListener('click', function () { autoTimer ? stopAuto() : startAuto(); });
-  voiceBtn.addEventListener('click', function () { voiceOn = !voiceOn; save(); render(false); });
+  voiceSel.addEventListener('change', function () {
+    voiceMode = voiceSel.value;
+    save();
+    render(false);
+    var last = called[called.length - 1];
+    if (last) speak(last);   // quick preview of the chosen voice
+  });
   speedSel.addEventListener('change', function () { save(); if (autoTimer) startAuto(); });
   newBtn.addEventListener('click', function () {
     if (called.length === 0) return newGame();
