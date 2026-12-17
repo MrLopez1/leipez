@@ -421,3 +421,17 @@ a.ghost{color:inherit;text-decoration:none;display:inline-block}
 #battleRoot .aimpt{font-family:var(--display);font-weight:900;font-size:30px;line-height:1.1}
 #battleRoot .aimrow .go{font-size:20px;padding:12px 28px}
 #battleRoot svg.plane.zoomed{max-width:560px}
+
+/* ---------- Coordinate Battleship: general trivia ---------- */
+.tq{display:flex;flex-direction:column;gap:12px}
+.tq-q{font-family:var(--display);font-weight:800;font-size:clamp(20px,2.4vw,28px);line-height:1.25;text-wrap:balance}
+.tq-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:480px){.tq-opts{grid-template-columns:minmax(0,1fr)}}
+.tq-opt{display:flex;gap:10px;align-items:center;text-align:left;border:1.5px solid var(--line);border-left:8px solid var(--oc);background:var(--surface);border-radius:12px;padding:10px 12px;font-weight:700;font-size:17px;min-height:56px;color:var(--ink);touch-action:manipulation}
+button.tq-opt{cursor:pointer}
+button.tq-opt:hover{border-color:var(--ink);border-left-color:var(--oc)}
+.tq-opt .let{flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--oc);color:var(--surface);font-family:var(--display);font-weight:900}
+.tq-opt.mine{border-color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.tq-opt.right{background:var(--good-bg);border-color:var(--good);border-left-color:var(--good)}
+.tq-opt.wrong{background:var(--bad-bg);border-color:var(--bad);border-left-color:var(--bad)}
+.tq-opt.dim{opacity:.45}

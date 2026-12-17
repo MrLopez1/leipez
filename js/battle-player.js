@@ -5,6 +5,7 @@ import {
   SHIPS, QUAD, QCOL, SPECIAL, FLEET_POINTS, K, fromK, pt, fmtSec, cellsFor, randomFleet, packFleet, unpackFleet, validFleet,
   parseCoord, shotCells, inQuad, quadView, planeSVG, legendHTML, mathHTML, mkeysHTML, applyMathKey, svgPoint, whoHTML, fleetTable, invChips, standings
 } from "./battle-core.js";
+import { LETTERS, triviaHTML } from "./trivia.js";
 
 let code = null, uid = null, room = null;
 let saved = null, unsubFleet = null;          // my fleet as stored (hidden from everyone else)
@@ -66,8 +67,17 @@ export function battlePlayerRender(rm, c, u, el) {
       <div class="btns"><button class="ghost" data-pact="rotate">Rotate: ${place.orient === "h" ? "horizontal ↔" : "vertical ↕"}</button><button class="ghost" data-pact="random">Random</button><button class="ghost" data-pact="clear">Clear</button></div>`}
       <div class="btns">${ready ? `<button class="ghost" data-pact="unready">Change my ships</button>` : `<button class="go" data-pact="ready" ${allPlaced ? "" : "disabled"}>Ready</button>${allPlaced ? "" : '<span class="sub">Place all 5 ships first.</span>'}`}</div>
       <div class="err">${esc(msg)}</div></div>`;
+  } else if (T === "ask" && b.qmode === "trivia") {
+    side = `<div class="panel stack">${head}<div><span class="label">Round ${b.round}</span><h1>Get ready</h1><p class="sub">A trivia question appears here when your teacher starts the timer. Tap the right answer as fast as you can.</p></div></div>`;
   } else if (T === "ask") {
     side = `<div class="panel stack">${head}<div><span class="label">Round ${b.round}</span><h1>Listen to the problem</h1><p class="sub">Your teacher is giving the problem. The answer box opens when the timer starts.</p></div></div>`;
+  } else if (T === "answer" && b.qmode === "trivia") {
+    const mine = myAnswer ? LETTERS.indexOf(myAnswer.text) : -1;
+    side = myAnswer ? `<div class="panel stack">${head}${timerBox()}<div class="note good"><b>Answer sent: ${esc(myAnswer.text)}.</b> Waiting for the timer or the other students.</div>${triviaHTML(b.tq, { mine })}</div>`
+      : `<div class="panel stack">${head}${timerBox()}${triviaHTML(b.tq, { pick: !sending })}<p class="sub">Tap one answer. You can answer only once.</p><div class="err">${esc(msg)}</div></div>`;
+  } else if (T === "review" && b.qmode === "trivia") {
+    const mine = myAnswer ? LETTERS.indexOf(myAnswer.text) : -1, ok = b.tq && mine === b.tq.correct;
+    side = `<div class="panel stack">${head}<div><span class="label">Round ${b.round}</span><h1>${myAnswer ? (ok ? "Correct!" : "Not this time") : "Time's up"}</h1></div>${triviaHTML(b.tq, { mine })}${myAnswer ? `<p class="sub">You chose ${esc(myAnswer.text)}. ${ok ? "Your shots are coming." : ""}</p>` : "<div class=\"note\">You didn't answer this round.</div>"}</div>`;
   } else if (T === "answer") {
     if (myAnswer) side = `<div class="panel stack">${head}${timerBox()}<div class="note good"><b>Answer sent.</b> Waiting for the timer or the other students.</div><div class="preview m">${mathHTML(myAnswer.text)}</div></div>`;
     else side = `<div class="panel stack">${head}${timerBox()}
@@ -182,6 +192,14 @@ document.addEventListener("click", async e => {
         if (text.length > 200) { msg = "That answer is too long."; break; }
         sending = true;
         try { await set(r(`banswers/${code}/${room.bstate.roundKey}/${uid}`), { text, t: serverTimestamp() }); sfx.ok(); msg = ""; }
+        catch (err) { msg = "Couldn't send. The time may be up."; }
+        sending = false;
+        break;
+      }
+      case "pick": {   // trivia: one tap sends the answer
+        if (room.bstate.phase !== "answer" || myAnswer || sending) return;
+        sending = true;
+        try { await set(r(`banswers/${code}/${room.bstate.roundKey}/${uid}`), { text: LETTERS[+v], t: serverTimestamp() }); sfx.ok(); msg = ""; }
         catch (err) { msg = "Couldn't send. The time may be up."; }
         sending = false;
         break;

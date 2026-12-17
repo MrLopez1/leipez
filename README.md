@@ -22,6 +22,7 @@ On the teacher page, the **Leaderboard** tab shows the same boards and the lates
   1. You give a problem out loud or on the board, choose the time and start the timer.
   2. Students write their answer on their phones with math buttons (fractions, √, exponents, sin/cos/log…) and send it.
   3. You mark each answer right or wrong. The fastest correct answer gets 4 shots, other correct answers 3, and wrong or no answer 0.
+  **Questions:** when you set up the game, choose **Math** (you give problems out loud or on the board and mark the written answers) or **General trivia** (a random question from `js/trivia.js` with four options shows on the projector and the phones; students tap an answer, and it's marked automatically). There are 120 trivia questions; they don't repeat until all have been used on that computer, and the options are shuffled each time. To add one, copy a line in `js/trivia.js` and put the right answer first.
   4. Students have 60 seconds (you can choose 30–90) to fire. When you set up the game, choose how they aim: **Type coordinates** (a typo can hit their own ship) or **Tap the plane** (they tap the point on their phone, can zoom into a quadrant, check the point and press Fire; the phone warns them before they shoot their own quadrant). Every shot appears on the projector as a hit or a miss, and sunk ships are revealed.
   5. Three special shots are hidden on the axes: a horizontal line of 4 on the x-axis, a vertical line of 4 on the y-axis, and a 3 × 3 blast on either axis. The first student to shoot that point keeps it, and using one takes one of their shots.
   6. A player whose 5 ships are all sunk is out, and the last fleet afloat wins. If you end the game early, the most ship points left wins.
@@ -102,6 +103,7 @@ The free Firebase plan (Spark) allows about 100 people connected at the same tim
 - `js/battle-core.js`, `js/battle-host.js`, `js/battle-player.js`: Coordinate Battleship
 - `electives.html`, `electives-admin.html`, `js/electives*.js`: elective sign-up
 - `fair-judge.html`, `fair-results.html`, `fair-admin.html`, `js/fair-*.js`: Science & STEAM Fair
+- `js/trivia.js`: the 120 general trivia questions for Coordinate Battleship
 - `js/fb.js`, `js/config.js`: Firebase connection
 - `database.rules.json`: security rules to paste into Firebase
 

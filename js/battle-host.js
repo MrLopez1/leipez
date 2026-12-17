@@ -6,12 +6,14 @@ import {
   SHIPS, QUAD, QCOL, SPECIAL, FLEET_POINTS, K, fromK, pt, fmtSec, shotCells, unpackFleet, packFleet, randomFleet, validFleet,
   planeSVG, legendHTML, mathHTML, whoHTML, fleetTable, ammoChips, feedHTML, standings
 } from "./battle-core.js";
+import { TRIVIA, LETTERS, nextTrivia, triviaHTML } from "./trivia.js";
 
+const TRIVIA_TIMES = [{ v: 15, l: "15 s" }, { v: 20, l: "20 s" }, { v: 30, l: "30 s" }, { v: 60, l: "1 min" }];
 const TIMES = [{ v: 30, l: "30 s" }, { v: 60, l: "1 min" }, { v: 120, l: "2 min" }, { v: 180, l: "3 min" }, { v: 300, l: "5 min" }];
 const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 
 let code = null, room = null, hooks = {};
-let fleets = {}, specials = [], answers = {}, answersFor = "", marks = {};
+let fleets = {}, specials = [], answers = {}, answersFor = "", marks = {}, tqc = null;   // tqc: the right option of the current trivia question (kept hidden)
 let unsubs = [], unsubAns = null, busy = false, lastHTML = "", showAmmo = false;
 
 export function battleInit(h) { hooks = h || {}; }
@@ -24,12 +26,12 @@ function attach(c) {
     const v = s.val() || {};
     fleets = Object.fromEntries(Object.entries(v).map(([uid, f]) => [uid, unpackFleet(f)]));
   }));
-  unsubs.push(onValue(r("bsecret/" + c), s => { specials = (s.val() && s.val().specials) || []; if (!Array.isArray(specials)) specials = Object.values(specials); }));
+  unsubs.push(onValue(r("bsecret/" + c), s => { specials = (s.val() && s.val().specials) || []; if (!Array.isArray(specials)) specials = Object.values(specials); tqc = s.val() && Number.isInteger(s.val().tqc) ? s.val().tqc : null; }));
 }
 export function battleDetach() {
   unsubs.forEach(u => u()); unsubs = [];
   if (unsubAns) { unsubAns(); unsubAns = null; }
-  code = null; room = null; fleets = {}; specials = []; answers = {}; answersFor = ""; marks = {}; busy = false; lastHTML = "";
+  code = null; room = null; fleets = {}; specials = []; tqc = null; answers = {}; answersFor = ""; marks = {}; busy = false; lastHTML = "";
 }
 function watchAnswers(roundKey) {
   if (answersFor === roundKey) return;
@@ -60,7 +62,7 @@ export async function battleStart(c, rm) {
   await remove(r("banswers/" + c)).catch(() => {});
   upd.status = "battle";
   upd.req = null;
-  upd.bstate = { phase: "place", round: 1, roundKey: "r1", ansSec: 60, shootSec: rm.settings.shootSec || 60, aim: rm.settings.aim === "tap" ? "tap" : "type", players };
+  upd.bstate = { phase: "place", round: 1, roundKey: "r1", qmode: rm.settings.qmode === "trivia" ? "trivia" : "math", ansSec: rm.settings.qmode === "trivia" ? 20 : 60, shootSec: rm.settings.shootSec || 60, aim: rm.settings.aim === "tap" ? "tap" : "type", players };
   await update(r("rooms/" + c), upd);
   attach(c);
 }
@@ -97,15 +99,25 @@ async function autoPlace() {
 }
 async function startAnswering(sec) {
   const b = room.bstate, t = now(), key = "r" + b.round;
-  const upd = { "bstate/phase": "answer", "bstate/roundKey": key, "bstate/ansSec": sec, "bstate/timerStart": t, "bstate/timerEnd": t + sec * 1000, "bstate/results": null };
-  addFeed(upd, `Round ${b.round}: answering started (${fmtSec(sec * 1000)}).`);
+  const upd = { "bstate/phase": "answer", "bstate/roundKey": key, "bstate/ansSec": sec, "bstate/timerStart": t, "bstate/timerEnd": t + sec * 1000, "bstate/results": null, "bstate/tq": null };
+  if (b.qmode === "trivia") {
+    // The question and options go to everyone; the right option stays in bsecret until time's up.
+    const q = nextTrivia();
+    await update(r("bsecret/" + code), { tqc: q.correct });
+    tqc = q.correct;
+    upd["bstate/tq"] = { q: q.q, opts: q.opts };
+    addFeed(upd, `Round ${b.round}: trivia question (${fmtSec(sec * 1000)}).`);
+  } else addFeed(upd, `Round ${b.round}: answering started (${fmtSec(sec * 1000)}).`);
   await update(r("rooms/" + code), upd);
 }
 async function toReview() {
   const b = room.bstate; if (b.phase !== "answer" || busy) return;
   busy = true;
   const upd = { "bstate/phase": "review" };
-  addFeed(upd, `Round ${b.round}: time's up. The teacher is checking the answers.`);
+  if (b.qmode === "trivia" && b.tq && Number.isInteger(tqc)) {
+    upd["bstate/tq/correct"] = tqc;   // now everyone sees the answer
+    addFeed(upd, `Round ${b.round}: time's up. The answer was ${LETTERS[tqc]}, ${b.tq.opts[tqc]}.`);
+  } else addFeed(upd, `Round ${b.round}: time's up. The teacher is checking the answers.`);
   try { await update(r("rooms/" + code), upd); } finally { busy = false; }
 }
 async function giveShots() {
@@ -284,14 +296,18 @@ export function battleRender(rm, c, el) {
       <div class="btns"><button class="go" data-bact="begin" ${all ? "" : "disabled"}>Start round 1</button>
       <button class="ghost small" data-bact="autoplace">Hide ships randomly for anyone not ready</button></div></div>`;
   } else if (T === "ask") {
+    const trivia = b.qmode === "trivia";
     side = `<div class="panel stack">
-      <div><span class="label">Round ${b.round}</span><h1>Give the class a problem</h1><p class="sub">Say it or write it on the board. When everyone has it, choose the time and start the timer. The answer box opens on the students' phones.</p></div>
-      <div><span class="label">Time to answer</span>${segHTML("anssec", TIMES, b.ansSec || 60)}</div>
-      <div class="btns"><button class="go" data-bact="startans">Start timer</button><button class="ghost small" data-bact="endgame">End the game now</button></div></div>`;
+      ${trivia ? `<div><span class="label">Round ${b.round} · general trivia</span><h1>Next trivia question</h1><p class="sub">When you start, a random question appears here and on the students' phones with four options. Answers are marked automatically.</p></div>
+      <div><span class="label">Time to answer</span>${segHTML("anssec", TRIVIA_TIMES, b.ansSec || 20)}</div>`
+      : `<div><span class="label">Round ${b.round}</span><h1>Give the class a problem</h1><p class="sub">Say it or write it on the board. When everyone has it, choose the time and start the timer. The answer box opens on the students' phones.</p></div>
+      <div><span class="label">Time to answer</span>${segHTML("anssec", TIMES, b.ansSec || 60)}</div>`}
+      <div class="btns"><button class="go" data-bact="startans">${trivia ? "Show the question and start" : "Start timer"}</button><button class="ghost small" data-bact="endgame">End the game now</button></div></div>`;
   } else if (T === "answer") {
     const alive = aliveIds(b), done = alive.filter(id => answers[id]);
     side = `<div class="panel stack">
       <div><span class="label">Round ${b.round} · answering</span><h2>${done.length} of ${alive.length} answered</h2></div>
+      ${b.qmode === "trivia" ? triviaHTML(b.tq) : ""}
       ${timerBox()}
       <div class="chips">${alive.map(id => `<span class="chip">${who(id)} ${answers[id] ? "✓ sent" : "…"}</span>`).join("")}</div>
       <div class="btns"><button class="ghost" data-bact="stopans">Stop answering now</button></div></div>`;
@@ -299,12 +315,16 @@ export function battleRender(rm, c, el) {
     const alive = new Set(aliveIds(b));
     const sent = Object.entries(answers).filter(([id]) => alive.has(id)).sort((a, c2) => a[1].t - c2[1].t);
     const none = [...alive].filter(id => !answers[id]);
+    const trivia = b.qmode === "trivia" && b.tq && Number.isInteger(b.tq.correct);
+    const pickOf = a => LETTERS.indexOf(String(a.text || "").trim().charAt(0).toUpperCase());
+    if (trivia) for (const [id, a] of sent) if (marks[id] === undefined) marks[id] = pickOf(a) === b.tq.correct;   // marked automatically
     const allMarked = sent.every(([id]) => marks[id] !== undefined);
     const firstOk = sent.find(([id]) => marks[id] === true);
     side = `<div class="panel stack">
-      <div><span class="label">Round ${b.round} · check the answers</span><h1>Right or wrong?</h1><p class="sub">Fastest first. The fastest correct answer gets 4 shots; every other correct answer gets 3.</p></div>
+      ${trivia ? `<div><span class="label">Round ${b.round} · answers</span><h1>The answer is ${LETTERS[b.tq.correct]}</h1><p class="sub">Marked automatically, fastest first. The fastest correct answer gets 4 shots; every other correct answer gets 3. You can still change a mark.</p></div>${triviaHTML(b.tq)}`
+      : `<div><span class="label">Round ${b.round} · check the answers</span><h1>Right or wrong?</h1><p class="sub">Fastest first. The fastest correct answer gets 4 shots; every other correct answer gets 3.</p></div>`}
       <div>${sent.map(([id, a], k) => `<div class="ans-row"><div>${who(id)}<div class="when">${k + 1}. sent at ${fmtSec(a.t - b.timerStart)}</div></div>
-        <div class="m">${mathHTML(a.text) || '<span class="sub">(empty)</span>'}</div>
+        <div class="m">${trivia && pickOf(a) >= 0 ? `<b>${LETTERS[pickOf(a)]}</b> <span style="font-size:17px">${esc(b.tq.opts[pickOf(a)])}</span>` : mathHTML(a.text) || '<span class="sub">(empty)</span>'}</div>
         <div class="mark"><button class="ok" data-bact="mark" data-p="${esc(id)}" data-v="1" aria-pressed="${marks[id] === true}">✓ Right</button><button class="no" data-bact="mark" data-p="${esc(id)}" data-v="0" aria-pressed="${marks[id] === false}">✗ Wrong</button></div></div>
         ${marks[id] === true ? `<div class="sub" style="text-align:right">→ ${firstOk && firstOk[0] === id ? "4 shots (fastest correct)" : "3 shots"}</div>` : ""}`).join("") || '<p class="sub">Nobody sent an answer.</p>'}
         ${none.length ? `<p class="sub">No answer: ${none.map(id => esc(nameOf(id))).join(", ")} (no shots).</p>` : ""}</div>
